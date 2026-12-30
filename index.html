@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>FotoExacta — Reducir peso, cambiar tamaño y convertir imágenes online</title>
-  <meta name="description" content="Reduce el peso de tus imágenes a 50 KB, 100 KB o el tamaño que necesites, cambia dimensiones (ej. 200×230 px) y convierte entre JPG, PNG y WebP gratis, sin registro y sin subir archivos a ningún servidor.">
+  <meta name="description" content="Reduce el peso de tus imágenes a 50 KB, 100 KB, 1 MB o el tamaño que necesites, cambia dimensiones y convierte entre JPG, PNG y WebP gratis, sin registro y sin subir archivos a ningún servidor.">
   <meta property="og:title" content="FotoExacta — Prepara tus imágenes para trámites">
   <meta property="og:description" content="Herramienta gratuita para reducir peso, redimensionar y convertir imágenes directamente en tu navegador.">
   <meta property="og:type" content="website">
@@ -23,50 +23,80 @@
     </div>
 
     <div id="panelControles" class="oculto">
-      <div class="fila-controles">
-        <label>
-          Formato
-          <select id="formatoSalida">
-            <option value="image/jpeg">JPG</option>
-            <option value="image/webp">WebP</option>
-            <option value="image/png">PNG</option>
-          </select>
-        </label>
+      <!-- SECCIÓN 1: PESO -->
+      <section class="tarjeta-control">
+        <h3>1. Reducir peso</h3>
+        <p class="ayuda-seccion">Achica toda la imagen manteniendo su proporción, sin recortarla.</p>
 
-        <label>
-          Peso máx. (KB)
-          <input type="number" id="pesoMaximo" min="5" max="5000" placeholder="Ej. 50">
-        </label>
-      </div>
+        <div class="fila-controles">
+          <label class="campo-peso">
+            Peso máximo
+            <div class="grupo-peso">
+              <input type="number" id="pesoMaximo" min="1" step="any" placeholder="Ej. 50">
+              <select id="unidadPeso">
+                <option value="KB">KB</option>
+                <option value="MB">MB</option>
+              </select>
+            </div>
+          </label>
+        </div>
 
-      <div class="fila-controles">
-        <label>
-          Ancho (px)
-          <input type="number" id="ancho" min="10" max="5000" placeholder="Auto">
-        </label>
+        <div class="botones-rapidos">
+          <button type="button" class="btn-rapido" data-peso="50" data-unidad="KB">50 KB</button>
+          <button type="button" class="btn-rapido" data-peso="100" data-unidad="KB">100 KB</button>
+          <button type="button" class="btn-rapido" data-peso="200" data-unidad="KB">200 KB</button>
+          <button type="button" class="btn-rapido" data-peso="1" data-unidad="MB">1 MB</button>
+        </div>
+      </section>
 
-        <label>
-          Alto (px)
-          <input type="number" id="alto" min="10" max="5000" placeholder="Auto">
-        </label>
-      </div>
+      <!-- SECCIÓN 2: DIMENSIONES -->
+      <section class="tarjeta-control">
+        <h3>2. Cambiar tamaño (opcional)</h3>
+        <p class="ayuda-seccion">Deja en blanco si solo quieres reducir el peso sin cambiar dimensiones.</p>
 
-      <div class="fila-controles">
-        <label class="ancho-completo">
-          Ajuste de dimensiones
-          <select id="modoAjuste">
-            <option value="contain">Mantener proporción (sin recortar)</option>
-            <option value="cover">Recortar al centro (foto para trámite)</option>
-          </select>
-        </label>
-      </div>
+        <div class="fila-controles">
+          <label>
+            Ancho (px)
+            <input type="number" id="ancho" min="10" max="5000" placeholder="Auto">
+          </label>
 
-      <div class="botones-rapidos">
-        <button type="button" class="btn-rapido" data-kb="50">50 KB</button>
-        <button type="button" class="btn-rapido" data-kb="100">100 KB</button>
-        <button type="button" class="btn-rapido" data-kb="200">200 KB</button>
-        <button type="button" class="btn-rapido" data-dim="200x230">200 × 230</button>
-      </div>
+          <label>
+            Alto (px)
+            <input type="number" id="alto" min="10" max="5000" placeholder="Auto">
+          </label>
+        </div>
+
+        <div class="fila-controles">
+          <label class="ancho-completo">
+            Ajuste
+            <select id="modoAjuste">
+              <option value="contain" selected>Imagen completa, sin recortar (recomendado)</option>
+              <option value="cover">Recortar al centro (solo medida exacta tipo carnet)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="botones-rapidos">
+          <button type="button" class="btn-rapido" data-dim="200x230">200 × 230 (trámite)</button>
+          <button type="button" class="btn-rapido" data-dim="600x600">600 × 600</button>
+          <button type="button" class="btn-rapido" data-dim="1080x1080">1080 × 1080</button>
+        </div>
+      </section>
+
+      <!-- SECCIÓN 3: FORMATO -->
+      <section class="tarjeta-control">
+        <h3>3. Formato de salida</h3>
+        <div class="fila-controles">
+          <label class="ancho-completo">
+            Formato
+            <select id="formatoSalida">
+              <option value="image/jpeg">JPG (recomendado para reducir peso)</option>
+              <option value="image/webp">WebP (menor peso)</option>
+              <option value="image/png">PNG (sin pérdida, no reduce tanto el peso)</option>
+            </select>
+          </label>
+        </div>
+      </section>
 
       <button id="btnProcesar" class="btn-primario">Procesar imagen</button>
     </div>
@@ -87,7 +117,7 @@
 
   <section class="seo-info">
     <h2>¿Para qué sirve FotoExacta?</h2>
-    <p>Muchas plataformas de trámites, portales de empleo y formularios web exigen requisitos estrictos para las fotografías: un peso máximo en KB, dimensiones exactas en píxeles o un formato específico como JPG. FotoExacta procesa la imagen directamente en tu navegador, por lo que tus archivos nunca se suben a un servidor.</p>
+    <p>Muchas plataformas de trámites, portales de empleo y formularios web exigen requisitos estrictos para las fotografías: un peso máximo en KB o MB, dimensiones exactas en píxeles o un formato específico como JPG. FotoExacta procesa la imagen directamente en tu navegador, por lo que tus archivos nunca se suben a un servidor.</p>
 
     <h2>Preguntas frecuentes</h2>
     <details>
@@ -95,12 +125,12 @@
       <p>No. Todo el procesamiento (recorte, redimensionado y compresión) ocurre localmente en tu dispositivo usando JavaScript y Canvas. Tu foto no sale de tu computadora o celular.</p>
     </details>
     <details>
-      <summary>¿Cómo reduzco una imagen a menos de 50 KB?</summary>
-      <p>Selecciona tu imagen, escribe <strong>50</strong> en el campo "Peso máx. (KB)" o pulsa el botón rápido <strong>50 KB</strong>, elige el formato JPG o WebP y pulsa "Procesar imagen". La herramienta ajustará la calidad y, si es necesario, las dimensiones para no superar el límite.</p>
+      <summary>¿Cómo reduzco una imagen a menos de 50 KB sin que salga recortada?</summary>
+      <p>Selecciona tu imagen, escribe <strong>50</strong> en "Peso máximo" (con unidad KB) o pulsa el botón rápido <strong>50 KB</strong>, deja Ancho y Alto en <strong>Auto</strong> y pulsa "Procesar imagen". La herramienta reducirá la calidad y, solo si es necesario, achicará la imagen completa manteniendo su proporción.</p>
     </details>
     <details>
       <summary>¿Puedo cambiar una foto a 200 × 230 píxeles para un trámite?</summary>
-      <p>Sí. Escribe <strong>200</strong> en Ancho, <strong>230</strong> en Alto y selecciona "Recortar al centro" si quieres que la imagen llene exactamente ese tamaño sin deformarse. También puedes usar el botón rápido <strong>200 × 230</strong>.</p>
+      <p>Sí. Escribe <strong>200</strong> en Ancho, <strong>230</strong> en Alto o pulsa <strong>200 × 230</strong>. Por defecto se mantiene la imagen completa; si la plataforma exige que llene todo el recuadro sin bordes blancos, cambia "Ajuste" a "Recortar al centro".</p>
     </details>
     <details>
       <summary>¿Qué formatos puedo convertir?</summary>

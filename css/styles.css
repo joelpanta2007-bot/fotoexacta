@@ -12,7 +12,7 @@ body {
 }
 
 .contenedor {
-  max-width: 520px;
+  max-width: 540px;
   margin: 0 auto;
   background: #ffffff;
   padding: 1.75rem 1.5rem;
@@ -46,7 +46,13 @@ h2 {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.5rem;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.zona-carga.arrastrando {
+  border-color: #2563eb;
+  background: #eff6ff;
 }
 
 .btn-seleccionar {
@@ -70,11 +76,36 @@ h2 {
   word-break: break-all;
 }
 
+.texto-ayuda {
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.tarjeta-control {
+  background: #f9fafb;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+  padding: 1rem;
+  margin-bottom: 0.9rem;
+  text-align: left;
+}
+
+.tarjeta-control h3 {
+  font-size: 1rem;
+  color: #111827;
+  margin-bottom: 0.25rem;
+}
+
+.ayuda-seccion {
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin-bottom: 0.7rem;
+}
+
 .fila-controles {
   display: flex;
   gap: 0.75rem;
-  margin-bottom: 0.75rem;
-  text-align: left;
+  margin-bottom: 0.6rem;
 }
 
 .fila-controles label {
@@ -88,6 +119,19 @@ h2 {
 
 .ancho-completo {
   width: 100%;
+}
+
+.grupo-peso {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.grupo-peso input {
+  flex: 2;
+}
+
+.grupo-peso select {
+  flex: 1;
 }
 
 input[type="number"],
@@ -104,16 +148,16 @@ select {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
-  justify-content: center;
-  margin: 0.75rem 0 1rem;
+  justify-content: flex-start;
+  margin-top: 0.5rem;
 }
 
 .btn-rapido {
   background: #e5e7eb;
   border: none;
-  padding: 0.4rem 0.75rem;
+  padding: 0.4rem 0.7rem;
   border-radius: 6px;
-  font-size: 0.85rem;
+  font-size: 0.82rem;
   cursor: pointer;
   color: #1f2937;
 }
@@ -132,6 +176,7 @@ select {
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
+  margin-top: 0.4rem;
 }
 
 .btn-primario:hover {
@@ -161,18 +206,8 @@ select {
   display: none;
 }
 
-.texto-ayuda {
-  font-size: 0.8rem;
-  color: #6b7280;
-}
-
-.zona-carga.arrastrando {
-  border-color: #2563eb;
-  background: #eff6ff;
-}
-
 .seo-info {
-  max-width: 520px;
+  max-width: 540px;
   margin: 2rem auto 0;
   background: #ffffff;
   padding: 1.5rem;

@@ -40,41 +40,38 @@ async function cargarArchivo(archivo) {
   panelControles.classList.remove('oculto');
 
   const kb = (archivo.size / 1024).toFixed(1);
-  pesoOriginal.textContent = `Peso original: ${kb} KB`;
+  pesoOriginal.textContent = `Peso original: ${kb} KB (${archivo.type || 'formato desconocido'})`;
 
   imagenOriginal = await cargarImagen(url);
 }
 
-inputImagen.addEventListener('change', (e) => {
-  cargarArchivo(e.target.files[0]);
-});
+inputImagen.addEventListener('change', (e) => cargarArchivo(e.target.files[0]));
 
 zonaCarga.addEventListener('dragover', (e) => {
   e.preventDefault();
   zonaCarga.classList.add('arrastrando');
 });
 
-zonaCarga.addEventListener('dragleave', () => {
-  zonaCarga.classList.remove('arrastrando');
-});
+zonaCarga.addEventListener('dragleave', () => zonaCarga.classList.remove('arrastrando'));
 
 zonaCarga.addEventListener('drop', (e) => {
   e.preventDefault();
   zonaCarga.classList.remove('arrastrando');
-  const archivo = e.dataTransfer.files[0];
-  cargarArchivo(archivo);
+  cargarArchivo(e.dataTransfer.files[0]);
 });
 
+// Botones rápidos
 document.querySelectorAll('.btn-rapido').forEach((btn) => {
   btn.addEventListener('click', () => {
-    if (btn.dataset.kb) {
-      document.getElementById('pesoMaximo').value = btn.dataset.kb;
+    if (btn.dataset.peso) {
+      document.getElementById('pesoMaximo').value = btn.dataset.peso;
+      document.getElementById('unidadPeso').value = btn.dataset.unidad || 'KB';
     }
     if (btn.dataset.dim) {
       const [w, h] = btn.dataset.dim.split('x');
       document.getElementById('ancho').value = w;
       document.getElementById('alto').value = h;
-      document.getElementById('modoAjuste').value = 'cover';
+      // No forzamos recorte: se mantiene "contain" por defecto
     }
   });
 });
@@ -93,6 +90,7 @@ function formatearPeso(bytes) {
   return `${(bytes / 1024).toFixed(1)} KB`;
 }
 
+// Dibuja la imagen completa o recortada según el modo elegido
 function dibujarEnCanvas(img, anchoDestino, altoDestino, modo, formato) {
   const canvas = document.createElement('canvas');
   canvas.width = anchoDestino;
@@ -122,6 +120,7 @@ function dibujarEnCanvas(img, anchoDestino, altoDestino, modo, formato) {
     }
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, anchoDestino, altoDestino);
   } else {
+    // contain: imagen completa, centrada, manteniendo proporción
     const escala = Math.min(anchoDestino / img.width, altoDestino / img.height);
     const dw = Math.round(img.width * escala);
     const dh = Math.round(img.height * escala);
@@ -139,110 +138,6 @@ function canvasABlob(canvas, formato, calidad) {
   });
 }
 
-function calcularDimensionesIniciales(img) {
-  const wInput = parseInt(document.getElementById('ancho').value, 10);
-  const hInput = parseInt(document.getElementById('alto').value, 10);
-
-  if (wInput && hInput) return { w: wInput, h: hInput };
-  if (wInput && !hInput) return { w: wInput, h: Math.round((img.height / img.width) * wInput) };
-  if (!wInput && hInput) return { w: Math.round((img.width / img.height) * hInput), h: hInput };
-  return { w: img.width, h: img.height };
-}
-
-async function procesarImagen() {
-  if (!imagenOriginal || !archivoActual) return;
-
-  btnProcesar.disabled = true;
-  btnProcesar.textContent = 'Procesando...';
-
-  try {
-    const formato = document.getElementById('formatoSalida').value;
-    const pesoMaxKB = parseFloat(document.getElementById('pesoMaximo').value);
-    const pesoMaxBytes = pesoMaxKB > 0 ? pesoMaxKB * 1024 : null;
-    const modo = document.getElementById('modoAjuste').value;
-
-    let { w, h } = calcularDimensionesIniciales(imagenOriginal);
-    const mismaDimension = w === imagenOriginal.width && h === imagenOriginal.height;
-    const mismoFormato = archivoActual.type === formato;
-
-    if (mismaDimension && mismoFormato && pesoMaxBytes && archivoActual.size <= pesoMaxBytes) {
-      blobResultado = archivoActual;
-      if (urlResultado) URL.revokeObjectURL(urlResultado);
-      urlResultado = URL.createObjectURL(archivoActual);
-      imagenResultado.src = urlResultado;
-      panelResultado.classList.remove('oculto');
-      infoResultado.textContent =
-        `La imagen ya pesa ${formatearPeso(archivoActual.size)} (≤ ${pesoMaxKB} KB). Se mantiene la original.`;
-      return;
-    }
-
-    let blob = null;
-
-    if (!pesoMaxBytes) {
-      const canvas = dibujarEnCanvas(imagenOriginal, w, h, modo, formato);
-      const calidad = formato === 'image/png' ? undefined : 0.85;
-      blob = await canvasABlob(canvas, formato, calidad);
-    } else {
-      let escala = 1;
-
-      while (true) {
-        const cw = Math.max(10, Math.round(w * escala));
-        const ch = Math.max(10, Math.round(h * escala));
-
-        if (formato === 'image/png') {
-          const canvas = dibujarEnCanvas(imagenOriginal, cw, ch, modo, formato);
-          blob = await canvasABlob(canvas, formato);
-        } else {
-          let minQ = 0.1;
-          let maxQ = 0.9;
-          let mejorBlob = null;
-
-          for (let i = 0; i < 7; i++) {
-            const midQ = (minQ + maxQ) / 2;
-            const canvas = dibujarEnCanvas(imagenOriginal, cw, ch, modo, formato);
-            const testBlob = await canvasABlob(canvas, formato, midQ);
-
-            if (testBlob.size <= pesoMaxBytes) {
-              mejorBlob = testBlob;
-              minQ = midQ;
-            } else {
-              maxQ = midQ;
-            }
-          }
-          blob = mejorBlob;
-        }
-
-        if (blob && blob.size <= pesoMaxBytes) break;
-
-        escala *= 0.8;
-        if (Math.round(w * escala) < 20 || Math.round(h * escala) < 20) {
-          const canvas = dibujarEnCanvas(imagenOriginal, Math.round(w * escala), Math.round(h * escala), modo, formato);
-          blob = await canvasABlob(canvas, formato, 0.5);
-          break;
-        }
-      }
-    }
-
-    if (!blob) throw new Error('No se pudo procesar la imagen.');
-
-    if (urlResultado) URL.revokeObjectURL(urlResultado);
-    urlResultado = URL.createObjectURL(blob);
-    blobResultado = blob;
-
-    imagenResultado.src = urlResultado;
-    panelResultado.classList.remove('oculto');
-
-    const dimensiones = await obtenerDimensiones(blob);
-    infoResultado.textContent =
-      `Peso final: ${formatearPeso(blob.size)} · ${dimensiones.w} × ${dimensiones.h} px · ${formato.split('/')[1].toUpperCase()}`;
-  } catch (err) {
-    alert('Ocurrió un error al procesar la imagen: ' + err.message);
-  } finally {
-    btnProcesar.disabled = false;
-    btnProcesar.textContent = 'Procesar imagen';
-  }
-}
-
 function obtenerDimensiones(blob) {
   return new Promise((resolve) => {
     const url = URL.createObjectURL(blob);
@@ -253,6 +148,163 @@ function obtenerDimensiones(blob) {
     };
     img.src = url;
   });
+}
+
+async function procesarImagen() {
+  if (!imagenOriginal || !archivoActual) return;
+
+  btnProcesar.disabled = true;
+  btnProcesar.textContent = 'Procesando...';
+
+  try {
+    const formato = document.getElementById('formatoSalida').value;
+    const pesoValor = parseFloat(document.getElementById('pesoMaximo').value);
+    const unidadPeso = document.getElementById('unidadPeso').value;
+    const pesoMaxBytes = pesoValor > 0
+      ? pesoValor * (unidadPeso === 'MB' ? 1024 * 1024 : 1024)
+      : null;
+
+    const modo = document.getElementById('modoAjuste').value;
+    const wInput = parseInt(document.getElementById('ancho').value, 10);
+    const hInput = parseInt(document.getElementById('alto').value, 10);
+
+    // Dimensiones iniciales: si el usuario no especifica, usamos las originales completas
+    let baseW = imagenOriginal.width;
+    let baseH = imagenOriginal.height;
+    let dimensionesFijadas = false;
+
+    if (wInput && hInput) {
+      baseW = wInput;
+      baseH = hInput;
+      dimensionesFijadas = true;
+    } else if (wInput && !hInput) {
+      baseW = wInput;
+      baseH = Math.round((imagenOriginal.height / imagenOriginal.width) * wInput);
+      dimensionesFijadas = true;
+    } else if (!wInput && hInput) {
+      baseH = hInput;
+      baseW = Math.round((imagenOriginal.width / imagenOriginal.height) * hInput);
+      dimensionesFijadas = true;
+    }
+
+    const tipoOrig = (archivoActual.type || '').toLowerCase().replace('image/jpg', 'image/jpeg');
+    const mismoFormato = tipoOrig === formato;
+
+    // Si no hay que cambiar nada y ya cumple el peso, mantener original
+    if (!dimensionesFijadas && mismoFormato && pesoMaxBytes && archivoActual.size <= pesoMaxBytes) {
+      blobResultado = archivoActual;
+      if (urlResultado) URL.revokeObjectURL(urlResultado);
+      urlResultado = URL.createObjectURL(archivoActual);
+      imagenResultado.src = urlResultado;
+      panelResultado.classList.remove('oculto');
+      infoResultado.textContent =
+        `La imagen ya pesa ${formatearPeso(archivoActual.size)} (≤ ${pesoValor} ${unidadPeso}). Se mantiene la original.`;
+      return;
+    }
+
+    // Si no hay límite de peso, una sola conversión/redimensionado
+    if (!pesoMaxBytes) {
+      const canvas = dibujarEnCanvas(imagenOriginal, baseW, baseH, modo, formato);
+      const calidad = formato === 'image/png' ? undefined : 0.9;
+      blobResultado = await canvasABlob(canvas, formato, calidad);
+    } else {
+      // Compresión para alcanzar el peso máximo
+      let escala = 1;
+      let blob = null;
+
+      while (true) {
+        const cw = Math.max(10, Math.round(baseW * escala));
+        const ch = Math.max(10, Math.round(baseH * escala));
+
+        if (formato === 'image/png') {
+          // PNG no tiene calidad ajustable: probamos escala
+          const canvas = dibujarEnCanvas(imagenOriginal, cw, ch, modo, formato);
+          blob = await canvasABlob(canvas, formato);
+        } else {
+          // JPG / WebP: búsqueda binaria de calidad para maximizar nitidez
+          let minQ = 0.05;
+          let maxQ = 0.95;
+          let mejorBlob = null;
+          let blobMinQ = null;
+
+          for (let i = 0; i < 8; i++) {
+            const midQ = (minQ + maxQ) / 2;
+            const canvas = dibujarEnCanvas(imagenOriginal, cw, ch, modo, formato);
+            const testBlob = await canvasABlob(canvas, formato, midQ);
+
+            if (i === 0) blobMinQ = await canvasABlob(canvas, formato, 0.05);
+
+            if (testBlob.size <= pesoMaxBytes) {
+              mejorBlob = testBlob;
+              minQ = midQ; // intentar subir calidad
+            } else {
+              maxQ = midQ; // bajar calidad
+            }
+          }
+
+          // Verificar explícitamente calidad mínima por si la búsqueda no encontró
+          const canvasMin = dibujarEnCanvas(imagenOriginal, cw, ch, modo, formato);
+          const testMin = await canvasABlob(canvasMin, formato, 0.05);
+          if (testMin.size <= pesoMaxBytes) {
+            if (!mejorBlob || testMin.size > 0) {
+              // Si mejorBlob existe ya cumple; si no, usar testMin
+              if (!mejorBlob) mejorBlob = testMin;
+            }
+          }
+
+          blob = mejorBlob;
+
+          if (!blob) {
+            // Ni con calidad mínima entra: calcular nueva escala proporcional
+            const ratio = Math.sqrt(pesoMaxBytes / testMin.size);
+            escala = escala * Math.min(0.9, Math.max(0.5, ratio * 0.95));
+            if (Math.round(baseW * escala) < 20 || Math.round(baseH * escala) < 20) {
+              // Límite mínimo
+              const canvasFinal = dibujarEnCanvas(imagenOriginal, Math.round(baseW * escala), Math.round(baseH * escala), modo, formato);
+              blob = await canvasABlob(canvasFinal, formato, 0.5);
+              break;
+            }
+            continue;
+          }
+        }
+
+        if (blob && blob.size <= pesoMaxBytes) break;
+
+        // Para PNG o si aún supera: reducir escala proporcionalmente
+        if (blob && blob.size > pesoMaxBytes) {
+          const ratio = Math.sqrt(pesoMaxBytes / blob.size);
+          escala = escala * Math.min(0.9, Math.max(0.5, ratio * 0.95));
+        } else {
+          escala *= 0.85;
+        }
+
+        if (Math.round(baseW * escala) < 20 || Math.round(baseH * escala) < 20) {
+          const canvasFinal = dibujarEnCanvas(imagenOriginal, Math.max(10, Math.round(baseW * escala)), Math.max(10, Math.round(baseH * escala)), modo, formato);
+          blob = await canvasABlob(canvasFinal, formato, 0.5);
+          break;
+        }
+      }
+
+      blobResultado = blob;
+    }
+
+    if (!blobResultado) throw new Error('No se pudo procesar la imagen.');
+
+    if (urlResultado) URL.revokeObjectURL(urlResultado);
+    urlResultado = URL.createObjectURL(blobResultado);
+
+    imagenResultado.src = urlResultado;
+    panelResultado.classList.remove('oculto');
+
+    const dimensiones = await obtenerDimensiones(blobResultado);
+    infoResultado.textContent =
+      `Peso final: ${formatearPeso(blobResultado.size)} · ${dimensiones.w} × ${dimensiones.h} px · ${formato.split('/')[1].toUpperCase()}`;
+  } catch (err) {
+    alert('Ocurrió un error al procesar la imagen: ' + err.message);
+  } finally {
+    btnProcesar.disabled = false;
+    btnProcesar.textContent = 'Procesar imagen';
+  }
 }
 
 btnProcesar.addEventListener('click', procesarImagen);
