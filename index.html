@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FotoExacta — Prepara tus imágenes para trámites</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <main class="contenedor">
+    <h1>FotoExacta</h1>
+    <p class="subtitulo">Prepara tus imágenes en segundos. Sin registros y sin subir tus archivos.</p>
+
+    <div class="zona-carga">
+      <input type="file" id="inputImagen" accept="image/*">
+    </div>
+
+    <div id="vistaPrevia" class="oculto">
+      <img id="imagenPreview" alt="Vista previa">
+      <p id="pesoOriginal"></p>
+    </div>
+  </main>
+
+  <script src="js/vendor/compresso.umd.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
