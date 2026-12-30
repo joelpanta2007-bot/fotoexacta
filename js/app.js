@@ -8,8 +8,10 @@ const pesoOriginal = document.getElementById('pesoOriginal');
 const panelResultado = document.getElementById('panelResultado');
 const imagenResultado = document.getElementById('imagenResultado');
 const infoResultado = document.getElementById('infoResultado');
+const estadoVacio = document.getElementById('estadoVacio');
 const btnProcesar = document.getElementById('btnProcesar');
 const btnDescargar = document.getElementById('btnDescargar');
+const btnLimpiarDim = document.getElementById('btnLimpiarDim');
 
 let archivoActual = null;
 let imagenOriginal = null;
@@ -36,6 +38,7 @@ async function cargarArchivo(archivo) {
   const url = URL.createObjectURL(archivo);
   imagenPreview.src = url;
 
+  if (estadoVacio) estadoVacio.classList.add('oculto');
   vistaPrevia.classList.remove('oculto');
   panelControles.classList.remove('oculto');
 
@@ -71,10 +74,16 @@ document.querySelectorAll('.btn-rapido').forEach((btn) => {
       const [w, h] = btn.dataset.dim.split('x');
       document.getElementById('ancho').value = w;
       document.getElementById('alto').value = h;
-      // No forzamos recorte: se mantiene "contain" por defecto
     }
   });
 });
+
+if (btnLimpiarDim) {
+  btnLimpiarDim.addEventListener('click', () => {
+    document.getElementById('ancho').value = '';
+    document.getElementById('alto').value = '';
+  });
+}
 
 function cargarImagen(src) {
   return new Promise((resolve, reject) => {
@@ -90,7 +99,6 @@ function formatearPeso(bytes) {
   return `${(bytes / 1024).toFixed(1)} KB`;
 }
 
-// Dibuja la imagen completa o recortada según el modo elegido
 function dibujarEnCanvas(img, anchoDestino, altoDestino, modo, formato) {
   const canvas = document.createElement('canvas');
   canvas.width = anchoDestino;
@@ -120,7 +128,6 @@ function dibujarEnCanvas(img, anchoDestino, altoDestino, modo, formato) {
     }
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, anchoDestino, altoDestino);
   } else {
-    // contain: imagen completa, centrada, manteniendo proporción
     const escala = Math.min(anchoDestino / img.width, altoDestino / img.height);
     const dw = Math.round(img.width * escala);
     const dh = Math.round(img.height * escala);
@@ -168,7 +175,6 @@ async function procesarImagen() {
     const wInput = parseInt(document.getElementById('ancho').value, 10);
     const hInput = parseInt(document.getElementById('alto').value, 10);
 
-    // Dimensiones iniciales: si el usuario no especifica, usamos las originales completas
     let baseW = imagenOriginal.width;
     let baseH = imagenOriginal.height;
     let dimensionesFijadas = false;
@@ -190,7 +196,6 @@ async function procesarImagen() {
     const tipoOrig = (archivoActual.type || '').toLowerCase().replace('image/jpg', 'image/jpeg');
     const mismoFormato = tipoOrig === formato;
 
-    // Si no hay que cambiar nada y ya cumple el peso, mantener original
     if (!dimensionesFijadas && mismoFormato && pesoMaxBytes && archivoActual.size <= pesoMaxBytes) {
       blobResultado = archivoActual;
       if (urlResultado) URL.revokeObjectURL(urlResultado);
@@ -202,13 +207,11 @@ async function procesarImagen() {
       return;
     }
 
-    // Si no hay límite de peso, una sola conversión/redimensionado
     if (!pesoMaxBytes) {
       const canvas = dibujarEnCanvas(imagenOriginal, baseW, baseH, modo, formato);
       const calidad = formato === 'image/png' ? undefined : 0.9;
       blobResultado = await canvasABlob(canvas, formato, calidad);
     } else {
-      // Compresión para alcanzar el peso máximo
       let escala = 1;
       let blob = null;
 
@@ -217,49 +220,38 @@ async function procesarImagen() {
         const ch = Math.max(10, Math.round(baseH * escala));
 
         if (formato === 'image/png') {
-          // PNG no tiene calidad ajustable: probamos escala
           const canvas = dibujarEnCanvas(imagenOriginal, cw, ch, modo, formato);
           blob = await canvasABlob(canvas, formato);
         } else {
-          // JPG / WebP: búsqueda binaria de calidad para maximizar nitidez
           let minQ = 0.05;
           let maxQ = 0.95;
           let mejorBlob = null;
-          let blobMinQ = null;
 
           for (let i = 0; i < 8; i++) {
             const midQ = (minQ + maxQ) / 2;
             const canvas = dibujarEnCanvas(imagenOriginal, cw, ch, modo, formato);
             const testBlob = await canvasABlob(canvas, formato, midQ);
 
-            if (i === 0) blobMinQ = await canvasABlob(canvas, formato, 0.05);
-
             if (testBlob.size <= pesoMaxBytes) {
               mejorBlob = testBlob;
-              minQ = midQ; // intentar subir calidad
+              minQ = midQ;
             } else {
-              maxQ = midQ; // bajar calidad
+              maxQ = midQ;
             }
           }
 
-          // Verificar explícitamente calidad mínima por si la búsqueda no encontró
           const canvasMin = dibujarEnCanvas(imagenOriginal, cw, ch, modo, formato);
           const testMin = await canvasABlob(canvasMin, formato, 0.05);
-          if (testMin.size <= pesoMaxBytes) {
-            if (!mejorBlob || testMin.size > 0) {
-              // Si mejorBlob existe ya cumple; si no, usar testMin
-              if (!mejorBlob) mejorBlob = testMin;
-            }
+          if (!mejorBlob && testMin.size <= pesoMaxBytes) {
+            mejorBlob = testMin;
           }
 
           blob = mejorBlob;
 
           if (!blob) {
-            // Ni con calidad mínima entra: calcular nueva escala proporcional
             const ratio = Math.sqrt(pesoMaxBytes / testMin.size);
             escala = escala * Math.min(0.9, Math.max(0.5, ratio * 0.95));
             if (Math.round(baseW * escala) < 20 || Math.round(baseH * escala) < 20) {
-              // Límite mínimo
               const canvasFinal = dibujarEnCanvas(imagenOriginal, Math.round(baseW * escala), Math.round(baseH * escala), modo, formato);
               blob = await canvasABlob(canvasFinal, formato, 0.5);
               break;
@@ -270,7 +262,6 @@ async function procesarImagen() {
 
         if (blob && blob.size <= pesoMaxBytes) break;
 
-        // Para PNG o si aún supera: reducir escala proporcionalmente
         if (blob && blob.size > pesoMaxBytes) {
           const ratio = Math.sqrt(pesoMaxBytes / blob.size);
           escala = escala * Math.min(0.9, Math.max(0.5, ratio * 0.95));
