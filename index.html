@@ -12,16 +12,74 @@
     <p class="subtitulo">Prepara tus imágenes en segundos. Sin registros y sin subir tus archivos.</p>
 
     <div class="zona-carga">
-      <input type="file" id="inputImagen" accept="image/*">
+      <label for="inputImagen" class="btn-seleccionar">Seleccionar imagen</label>
+      <input type="file" id="inputImagen" accept="image/*" hidden>
+      <span id="nombreArchivo" class="texto-archivo">Ningún archivo seleccionado</span>
+    </div>
+
+    <div id="panelControles" class="oculto">
+      <div class="fila-controles">
+        <label>
+          Formato
+          <select id="formatoSalida">
+            <option value="image/jpeg">JPG</option>
+            <option value="image/webp">WebP</option>
+            <option value="image/png">PNG</option>
+          </select>
+        </label>
+
+        <label>
+          Peso máx. (KB)
+          <input type="number" id="pesoMaximo" min="5" max="5000" placeholder="Ej. 50">
+        </label>
+      </div>
+
+      <div class="fila-controles">
+        <label>
+          Ancho (px)
+          <input type="number" id="ancho" min="10" max="5000" placeholder="Auto">
+        </label>
+
+        <label>
+          Alto (px)
+          <input type="number" id="alto" min="10" max="5000" placeholder="Auto">
+        </label>
+      </div>
+
+      <div class="fila-controles">
+        <label class="ancho-completo">
+          Ajuste de dimensiones
+          <select id="modoAjuste">
+            <option value="contain">Mantener proporción (sin recortar)</option>
+            <option value="cover">Recortar al centro (foto para trámite)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="botones-rapidos">
+        <button type="button" class="btn-rapido" data-kb="50">50 KB</button>
+        <button type="button" class="btn-rapido" data-kb="100">100 KB</button>
+        <button type="button" class="btn-rapido" data-kb="200">200 KB</button>
+        <button type="button" class="btn-rapido" data-dim="200x230">200 × 230</button>
+      </div>
+
+      <button id="btnProcesar" class="btn-primario">Procesar imagen</button>
     </div>
 
     <div id="vistaPrevia" class="oculto">
+      <h2>Vista previa</h2>
       <img id="imagenPreview" alt="Vista previa">
-      <p id="pesoOriginal"></p>
+      <p id="pesoOriginal" class="info-peso"></p>
+    </div>
+
+    <div id="panelResultado" class="oculto">
+      <h2>Resultado</h2>
+      <img id="imagenResultado" alt="Imagen procesada">
+      <p id="infoResultado" class="info-peso"></p>
+      <button id="btnDescargar" class="btn-primario">Descargar imagen</button>
     </div>
   </main>
 
-  <script src="js/vendor/compresso.umd.js"></script>
   <script src="js/app.js"></script>
 </body>
-</html> 
+</html>
