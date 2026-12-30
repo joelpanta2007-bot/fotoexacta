@@ -143,7 +143,7 @@ async function procesarImagen() {
 
     // Si no se cambia dimensión ni formato y la imagen ya cumple el peso máximo,
     // devolvemos el archivo original para no inflarlo.
-    if (mismoDimension && mismoFormato && pesoMaxBytes && archivoActual.size <= pesoMaxBytes) {
+    if (mismaDimension && mismoFormato && pesoMaxBytes && archivoActual.size <= pesoMaxBytes) {
       blobResultado = archivoActual;
       if (urlResultado) URL.revokeObjectURL(urlResultado);
       urlResultado = URL.createObjectURL(archivoActual);
