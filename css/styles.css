@@ -160,3 +160,63 @@ select {
 .oculto {
   display: none;
 }
+
+.texto-ayuda {
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.zona-carga.arrastrando {
+  border-color: #2563eb;
+  background: #eff6ff;
+}
+
+.seo-info {
+  max-width: 520px;
+  margin: 2rem auto 0;
+  background: #ffffff;
+  padding: 1.5rem;
+  border-radius: 14px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.seo-info h2 {
+  font-size: 1.15rem;
+  margin: 1rem 0 0.5rem;
+  color: #111827;
+}
+
+.seo-info h2:first-child {
+  margin-top: 0;
+}
+
+.seo-info p {
+  color: #374151;
+  margin-bottom: 0.75rem;
+}
+
+.seo-info details {
+  margin-bottom: 0.6rem;
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 0.5rem;
+}
+
+.seo-info summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.seo-info details p {
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+}
+
+.pie {
+  text-align: center;
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin-top: 2rem;
+}

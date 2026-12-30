@@ -1,5 +1,6 @@
 const inputImagen = document.getElementById('inputImagen');
 const nombreArchivo = document.getElementById('nombreArchivo');
+const zonaCarga = document.getElementById('zonaCarga');
 const panelControles = document.getElementById('panelControles');
 const vistaPrevia = document.getElementById('vistaPrevia');
 const imagenPreview = document.getElementById('imagenPreview');
@@ -15,9 +16,15 @@ let imagenOriginal = null;
 let urlResultado = null;
 let blobResultado = null;
 
-inputImagen.addEventListener('change', async (e) => {
-  const archivo = e.target.files[0];
+const anioEl = document.getElementById('anio');
+if (anioEl) anioEl.textContent = new Date().getFullYear();
+
+async function cargarArchivo(archivo) {
   if (!archivo) return;
+  if (!archivo.type.startsWith('image/')) {
+    alert('Por favor selecciona un archivo de imagen válido.');
+    return;
+  }
 
   archivoActual = archivo;
   nombreArchivo.textContent = archivo.name;
@@ -36,6 +43,26 @@ inputImagen.addEventListener('change', async (e) => {
   pesoOriginal.textContent = `Peso original: ${kb} KB`;
 
   imagenOriginal = await cargarImagen(url);
+}
+
+inputImagen.addEventListener('change', (e) => {
+  cargarArchivo(e.target.files[0]);
+});
+
+zonaCarga.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  zonaCarga.classList.add('arrastrando');
+});
+
+zonaCarga.addEventListener('dragleave', () => {
+  zonaCarga.classList.remove('arrastrando');
+});
+
+zonaCarga.addEventListener('drop', (e) => {
+  e.preventDefault();
+  zonaCarga.classList.remove('arrastrando');
+  const archivo = e.dataTransfer.files[0];
+  cargarArchivo(archivo);
 });
 
 document.querySelectorAll('.btn-rapido').forEach((btn) => {
@@ -72,7 +99,6 @@ function dibujarEnCanvas(img, anchoDestino, altoDestino, modo, formato) {
   canvas.height = altoDestino;
   const ctx = canvas.getContext('2d');
 
-  // Fondo blanco para JPG
   if (formato === 'image/jpeg') {
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, anchoDestino, altoDestino);
@@ -82,7 +108,6 @@ function dibujarEnCanvas(img, anchoDestino, altoDestino, modo, formato) {
   const ratioDest = anchoDestino / altoDestino;
 
   if (modo === 'cover') {
-    // Recortar al centro para llenar exactamente el lienzo
     let sx, sy, sw, sh;
     if (ratioOrig > ratioDest) {
       sh = img.height;
@@ -97,7 +122,6 @@ function dibujarEnCanvas(img, anchoDestino, altoDestino, modo, formato) {
     }
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, anchoDestino, altoDestino);
   } else {
-    // contain: mantener proporción dentro del lienzo, centrado
     const escala = Math.min(anchoDestino / img.width, altoDestino / img.height);
     const dw = Math.round(img.width * escala);
     const dh = Math.round(img.height * escala);
@@ -141,8 +165,6 @@ async function procesarImagen() {
     const mismaDimension = w === imagenOriginal.width && h === imagenOriginal.height;
     const mismoFormato = archivoActual.type === formato;
 
-    // Si no se cambia dimensión ni formato y la imagen ya cumple el peso máximo,
-    // devolvemos el archivo original para no inflarlo.
     if (mismaDimension && mismoFormato && pesoMaxBytes && archivoActual.size <= pesoMaxBytes) {
       blobResultado = archivoActual;
       if (urlResultado) URL.revokeObjectURL(urlResultado);

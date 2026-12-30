@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>FotoExacta — Prepara tus imágenes para trámites</title>
+  <title>FotoExacta — Reducir peso, cambiar tamaño y convertir imágenes online</title>
+  <meta name="description" content="Reduce el peso de tus imágenes a 50 KB, 100 KB o el tamaño que necesites, cambia dimensiones (ej. 200×230 px) y convierte entre JPG, PNG y WebP gratis, sin registro y sin subir archivos a ningún servidor.">
+  <meta property="og:title" content="FotoExacta — Prepara tus imágenes para trámites">
+  <meta property="og:description" content="Herramienta gratuita para reducir peso, redimensionar y convertir imágenes directamente en tu navegador.">
+  <meta property="og:type" content="website">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -11,10 +15,11 @@
     <h1>FotoExacta</h1>
     <p class="subtitulo">Prepara tus imágenes en segundos. Sin registros y sin subir tus archivos.</p>
 
-    <div class="zona-carga">
+    <div class="zona-carga" id="zonaCarga">
       <label for="inputImagen" class="btn-seleccionar">Seleccionar imagen</label>
       <input type="file" id="inputImagen" accept="image/*" hidden>
       <span id="nombreArchivo" class="texto-archivo">Ningún archivo seleccionado</span>
+      <span class="texto-ayuda">o arrastra una imagen aquí</span>
     </div>
 
     <div id="panelControles" class="oculto">
@@ -68,7 +73,7 @@
 
     <div id="vistaPrevia" class="oculto">
       <h2>Vista previa</h2>
-      <img id="imagenPreview" alt="Vista previa">
+      <img id="imagenPreview" alt="Vista previa de la imagen original">
       <p id="pesoOriginal" class="info-peso"></p>
     </div>
 
@@ -79,6 +84,33 @@
       <button id="btnDescargar" class="btn-primario">Descargar imagen</button>
     </div>
   </main>
+
+  <section class="seo-info">
+    <h2>¿Para qué sirve FotoExacta?</h2>
+    <p>Muchas plataformas de trámites, portales de empleo y formularios web exigen requisitos estrictos para las fotografías: un peso máximo en KB, dimensiones exactas en píxeles o un formato específico como JPG. FotoExacta procesa la imagen directamente en tu navegador, por lo que tus archivos nunca se suben a un servidor.</p>
+
+    <h2>Preguntas frecuentes</h2>
+    <details>
+      <summary>¿Mis imágenes se suben a internet?</summary>
+      <p>No. Todo el procesamiento (recorte, redimensionado y compresión) ocurre localmente en tu dispositivo usando JavaScript y Canvas. Tu foto no sale de tu computadora o celular.</p>
+    </details>
+    <details>
+      <summary>¿Cómo reduzco una imagen a menos de 50 KB?</summary>
+      <p>Selecciona tu imagen, escribe <strong>50</strong> en el campo "Peso máx. (KB)" o pulsa el botón rápido <strong>50 KB</strong>, elige el formato JPG o WebP y pulsa "Procesar imagen". La herramienta ajustará la calidad y, si es necesario, las dimensiones para no superar el límite.</p>
+    </details>
+    <details>
+      <summary>¿Puedo cambiar una foto a 200 × 230 píxeles para un trámite?</summary>
+      <p>Sí. Escribe <strong>200</strong> en Ancho, <strong>230</strong> en Alto y selecciona "Recortar al centro" si quieres que la imagen llene exactamente ese tamaño sin deformarse. También puedes usar el botón rápido <strong>200 × 230</strong>.</p>
+    </details>
+    <details>
+      <summary>¿Qué formatos puedo convertir?</summary>
+      <p>Puedes exportar a JPG, WebP o PNG. En navegadores modernos también puedes cargar imágenes HEIC de iPhone, AVIF o WebP y convertirlas a JPG.</p>
+    </details>
+  </section>
+
+  <footer class="pie">
+    <p>© <span id="anio"></span> FotoExacta. Herramienta gratuita y sin registro.</p>
+  </footer>
 
   <script src="js/app.js"></script>
 </body>
