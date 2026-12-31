@@ -816,3 +816,26 @@ html[data-theme="light"] .btn-volver:hover {
   background: #dbeafe;
   border-color: #60a5fa;
 }
+
+/* Layout de 2 columnas para herramientas individuales */
+.layout-grid.layout-2 {
+  grid-template-columns: 430px minmax(0, 1fr);
+}
+
+@media (max-width: 1280px) {
+  .layout-grid.layout-2 {
+    grid-template-columns: 380px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .layout-grid.layout-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.col-controles,
+.col-preview,
+.col-seo {
+  min-width: 0;
+}
