@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cambiar foto a 200 × 230 px para trámites online — FotoExacta</title>
+  <meta name="description" content="Ajusta tu foto a 200 × 230 píxeles exactos para trámites, carnets o formularios web. Recorta al centro o añade fondo blanco. Gratis, sin registro y sin subir archivos.">
+  <meta property="og:title" content="Foto 200 × 230 px para trámites — FotoExacta">
+  <meta property="og:description" content="Redimensiona tu fotografía a 200 × 230 px directamente en tu navegador.">
+  <meta property="og:type" content="website">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+  <div class="app-wrapper">
+    <header class="cabecera">
+      <div class="cabecera-barra">
+        <div class="logo-titulo">
+          <i class="fa-solid fa-bolt icono-logo"></i>
+          <a href="../index.html" style="text-decoration:none;color:inherit;"><h1>FotoExacta</h1></a>
+        </div>
+        <button type="button" id="btnTema" class="btn-tema-header" title="Cambiar tema">
+          <i class="fa-solid fa-sun"></i> <span id="textoTema">Modo claro</span>
+        </button>
+      </div>
+      <p class="subtitulo">Herramienta específica: <strong>Foto 200 × 230 px</strong> para trámites o carnets.</p>
+    </header>
+
+    <div style="margin-bottom: 0.9rem;">
+      <a href="../index.html" class="btn-volver">
+        <i class="fa-solid fa-arrow-left"></i> Volver a FotoExacta
+      </a>
+    </div>
+
+    <div class="layout-grid layout-2">
+      <!-- COLUMNA IZQUIERDA -->
+      <aside class="col-controles panel-card">
+        <div class="zona-carga" id="zonaCarga">
+          <i class="fa-solid fa-cloud-arrow-up icono-carga"></i>
+          <label for="inputImagen" class="btn-seleccionar">Seleccionar imagen</label>
+          <input type="file" id="inputImagen" accept="image/*" hidden>
+          <span id="nombreArchivo" class="texto-archivo">Ningún archivo seleccionado</span>
+          <span class="texto-ayuda ayuda-escritorio">o arrastra una imagen aquí / pega con Ctrl + V</span>
+          <span class="texto-ayuda ayuda-movil">Toca para elegir una foto de tu dispositivo</span>
+        </div>
+
+        <div id="panelControles" class="oculto">
+          <section class="tarjeta-control">
+            <h3><i class="fa-solid fa-id-card"></i> Medida exacta: 200 × 230 px</h3>
+            <p class="ayuda-seccion">Al elegir tu foto se ajustará automáticamente a 200 × 230 píxeles en formato JPG.</p>
+
+            <div class="fila-controles">
+              <label class="campo-peso">
+                Peso máximo
+                <div class="grupo-peso">
+                  <input type="number" id="pesoMaximo" min="1" step="any" value="50">
+                  <select id="unidadPeso">
+                    <option value="KB" selected>KB</option>
+                    <option value="MB">MB</option>
+                  </select>
+                </div>
+              </label>
+            </div>
+
+            <div class="fila-controles">
+              <label>
+                Ancho (px)
+                <input type="number" id="ancho" min="10" max="10000" value="200">
+              </label>
+              <label>
+                Alto (px)
+                <input type="number" id="alto" min="10" max="10000" value="230">
+              </label>
+            </div>
+
+            <div class="fila-controles">
+              <label class="ancho-completo">
+                Ajuste para la foto
+                <select id="modoAjuste">
+                  <option value="cover" selected>Recortar al centro (llena todo el recuadro)</option>
+                  <option value="pad">Medida exacta con fondo blanco (bordes)</option>
+                  <option value="proporcional">Mantener proporción sin recortar</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="fila-controles">
+              <label class="ancho-completo">
+                Formato de salida
+                <select id="formatoSalida">
+                  <option value="image/jpeg" selected>JPG (recomendado para trámites)</option>
+                  <option value="image/png">PNG</option>
+                  <option value="image/webp">WebP</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="botones-rapidos">
+              <button type="button" class="btn-rapido" data-dim="200x230">200 × 230</button>
+              <button type="button" class="btn-rapido" data-peso="50" data-unidad="KB">50 KB</button>
+              <button type="button" class="btn-rapido" data-peso="100" data-unidad="KB">100 KB</button>
+            </div>
+          </section>
+
+          <div class="acciones-principales">
+            <button type="button" id="btnRestablecer" class="btn-secundario">
+              <i class="fa-solid fa-rotate-left"></i> Recuperar tamaño y peso original
+            </button>
+            <button type="button" id="btnProcesar" class="btn-primario">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Ajustar a 200 × 230
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- COLUMNA DERECHA: PREVIEW -->
+      <section class="col-preview panel-card">
+        <div id="estadoVacio" class="panel-vacio">
+          <i class="fa-regular fa-image icono-vacio"></i>
+          <p>Vista previa</p>
+        </div>
+
+        <div id="vistaPrevia" class="panel-imagen oculto">
+          <h2><i class="fa-regular fa-image"></i> Vista previa (original)</h2>
+          <div class="marco-imagen">
+            <img id="imagenPreview" class="imagen-ampliable" title="Clic para ver en tamaño original" alt="Vista previa de la imagen original">
+          </div>
+          <p id="pesoOriginal" class="info-peso"></p>
+        </div>
+
+        <div id="panelResultado" class="panel-imagen oculto">
+          <h2><i class="fa-solid fa-circle-check"></i> Resultado (200 × 230 px)</h2>
+          <div class="marco-imagen">
+            <img id="imagenResultado" class="imagen-ampliable" title="Clic para ver en tamaño original" alt="Foto ajustada a 200 por 230 píxeles">
+          </div>
+          <p id="infoResultado" class="info-peso"></p>
+          <button type="button" id="btnDescargar" class="btn-primario">
+            <i class="fa-solid fa-download"></i> Descargar foto 200 × 230
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- TEXTO SEO -->
+    <section class="seccion-guia">
+      <div class="guia-header">
+        <h2><i class="fa-solid fa-id-card"></i> Cómo cambiar una foto a 200 × 230 píxeles</h2>
+        <p>Guía rápida para preparar fotografías de carnet o formularios que exigen 200 × 230 px.</p>
+      </div>
+
+      <div class="seo-info" style="max-width: 900px; margin: 0 auto;">
+        <p>Muchos portales de inscripción, trámites municipales, universidades y plataformas de empleo exigen que la fotografía tenga exactamente <strong>200 píxeles de ancho por 230 píxeles de alto</strong>. Con esta herramienta puedes lograrlo sin instalar programas y sin subir tu imagen a ningún servidor.</p>
+
+        <h2>Recortar al centro vs. fondo blanco</h2>
+        <p>Por defecto usamos <strong>Recortar al centro</strong>, ideal cuando la plataforma exige que la foto llene todo el recuadro sin bordes vacíos. Si tu foto ya tiene proporción distinta y prefieres conservar todo el contenido con bordes blancos, elige <strong>Medida exacta con fondo blanco</strong>.</p>
+
+        <h2>Preguntas frecuentes</h2>
+        <details>
+          <summary>¿Se sube mi foto a internet?</summary>
+          <p>No. El redimensionado y recorte se realizan localmente en tu navegador con Canvas API.</p>
+        </details>
+        <details>
+          <summary>¿Qué pasa si mi foto pesa más de 50 KB después de ajustarla?</summary>
+          <p>La herramienta buscará automáticamente la mejor calidad posible sin superar el límite de peso que indiques (por defecto 50 KB).</p>
+        </details>
+        <details>
+          <summary>¿Funciona en celular?</summary>
+          <p>Sí. Puedes elegir una foto de tu galería y descargar el resultado ajustado a 200 × 230 px directamente en tu dispositivo.</p>
+        </details>
+      </div>
+    </section>
+
+    <footer class="pie">
+      <p>© <span id="anio"></span> FotoExacta · <a href="../privacidad.html">Privacidad</a> · <a href="../terminos.html">Términos</a> · <a href="../contacto.html">Contacto</a></p>
+    </footer>
+  </div>
+
+  <!-- MODAL TAMAÑO ORIGINAL -->
+  <div id="modalImagen" class="modal-imagen oculto" role="dialog" aria-modal="true" aria-label="Vista en tamaño original">
+    <div class="modal-contenido">
+      <div class="modal-barra">
+        <span id="infoModal" class="info-modal"></span>
+        <button type="button" id="btnCerrarModal" class="btn-cerrar-modal">
+          <i class="fa-solid fa-xmark"></i> Cerrar
+        </button>
+      </div>
+      <div class="modal-scroll" id="modalScroll">
+        <img id="imagenModal" alt="Imagen en tamaño original">
+      </div>
+    </div>
+  </div>
+
+  <!-- PRESET AUTOMÁTICO -->
+  <script>
+    window.PRESET_FOTOEXACTA = {
+      dim: '200x230',
+      modo: 'cover',
+      peso: '50',
+      unidad: 'KB',
+      formato: 'image/jpeg',
+      autoProcesar: true,
+      btnText: '<i class="fa-solid fa-wand-magic-sparkles"></i> Ajustar a 200 × 230'
+    };
+  </script>
+  <script src="../js/app.js"></script>
+</body>
+</html>

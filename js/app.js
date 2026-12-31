@@ -156,7 +156,6 @@ async function cargarArchivo(archivo, nombrePersonalizado = null) {
 
   autocompletarConOriginal();
 
-  // Si la página tiene un preset configurado (ej. reducir a 50 KB), aplicarlo y procesar
   if (window.PRESET_FOTOEXACTA) {
     aplicarConfiguracion(window.PRESET_FOTOEXACTA);
     if (window.PRESET_FOTOEXACTA.autoProcesar) {
@@ -210,6 +209,10 @@ function aplicarConfiguracion(cfg) {
     if (anchoEl) anchoEl.value = w;
     if (altoEl) altoEl.value = h;
   }
+  if (cfg.modo) {
+    const modoEl = document.getElementById('modoAjuste');
+    if (modoEl) modoEl.value = cfg.modo;
+  }
   if (cfg.formato) {
     const formatoEl = document.getElementById('formatoSalida');
     if (formatoEl) formatoEl.value = cfg.formato;
@@ -225,7 +228,6 @@ zonaCarga.addEventListener('dragover', (e) => {
 
 zonaCarga.addEventListener('dragleave', () => zonaCarga.classList.remove('arrastrando'));
 
-/* Botones rápidos internos */
 document.querySelectorAll('.btn-rapido').forEach((btn) => {
   btn.addEventListener('click', () => {
     if (btn.dataset.peso) {
@@ -240,9 +242,8 @@ document.querySelectorAll('.btn-rapido').forEach((btn) => {
   });
 });
 
-/* Accesos rápidos visibles arriba */
 document.querySelectorAll('.btn-atajo').forEach((btn) => {
-  if (btn.tagName.toLowerCase() === 'a') return; // Si es un enlace a otra página, dejar que navegue normal
+  if (btn.tagName.toLowerCase() === 'a') return;
   btn.addEventListener('click', () => {
     const cfg = {};
     if (btn.dataset.peso) {
@@ -413,6 +414,14 @@ async function procesarImagen() {
       }
     }
 
+    // Protección anti-congelamiento: limitar dimensiones máximas si no se pidió una medida exacta pequeña
+    const MAX_DIM = 4096;
+    if (baseW > MAX_DIM || baseH > MAX_DIM) {
+      const factor = MAX_DIM / Math.max(baseW, baseH);
+      baseW = Math.max(10, Math.round(baseW * factor));
+      baseH = Math.max(10, Math.round(baseH * factor));
+    }
+
     const mismaDimension = baseW === imagenOriginal.width && baseH === imagenOriginal.height;
     const tipoOrig = (archivoActual.type || '').toLowerCase().replace('image/jpg', 'image/jpeg');
     const mismoFormato = tipoOrig === formato;
@@ -435,8 +444,11 @@ async function procesarImagen() {
     } else {
       let escala = 1;
       let blob = null;
+      let intentos = 0;
+      const MAX_INTENTOS = 12;
 
-      while (true) {
+      while (intentos < MAX_INTENTOS) {
+        intentos++;
         const cw = Math.max(10, Math.round(baseW * escala));
         const ch = Math.max(10, Math.round(baseH * escala));
 
@@ -537,7 +549,6 @@ btnDescargar.addEventListener('click', () => {
   document.body.removeChild(a);
 });
 
-// Ajustar el texto inicial del botón si hay preset
 if (window.PRESET_FOTOEXACTA && window.PRESET_FOTOEXACTA.btnText && btnProcesar) {
   btnProcesar.innerHTML = window.PRESET_FOTOEXACTA.btnText;
 }

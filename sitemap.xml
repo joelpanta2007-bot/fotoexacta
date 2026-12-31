@@ -11,6 +11,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://fotoexacta-49d.pages.dev/tools/foto-200x230.html</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+  </url>
+  <url>
     <loc>https://fotoexacta-49d.pages.dev/privacidad.html</loc>
     <changefreq>monthly</changefreq>
     <priority>0.3</priority>
