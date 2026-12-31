@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://fotoexacta-49d.pages.dev/sitemap.xml
