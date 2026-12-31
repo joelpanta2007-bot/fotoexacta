@@ -51,7 +51,7 @@
         <div id="panelControles" class="oculto">
           <section class="tarjeta-control">
             <h3><i class="fa-solid fa-id-card"></i> Medida exacta: 200 × 230 px</h3>
-            <p class="ayuda-seccion">Al elegir tu foto se ajustará automáticamente a 200 × 230 píxeles en formato JPG.</p>
+            <p class="ayuda-seccion">Al elegir tu foto se ajustará automáticamente a 200 × 230 píxeles en formato JPG. Si luego cambias algún valor, pulsa <strong>Ajustar imagen</strong>.</p>
 
             <div class="fila-controles">
               <label class="campo-peso">
@@ -111,7 +111,7 @@
               <i class="fa-solid fa-rotate-left"></i> Recuperar tamaño y peso original
             </button>
             <button type="button" id="btnProcesar" class="btn-primario">
-              <i class="fa-solid fa-wand-magic-sparkles"></i> Ajustar a 200 × 230
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Ajustar imagen
             </button>
           </div>
         </div>
@@ -133,13 +133,13 @@
         </div>
 
         <div id="panelResultado" class="panel-imagen oculto">
-          <h2><i class="fa-solid fa-circle-check"></i> Resultado (200 × 230 px)</h2>
+          <h2><i class="fa-solid fa-circle-check"></i> Resultado</h2>
           <div class="marco-imagen">
-            <img id="imagenResultado" class="imagen-ampliable" title="Clic para ver en tamaño original" alt="Foto ajustada a 200 por 230 píxeles">
+            <img id="imagenResultado" class="imagen-ampliable" title="Clic para ver en tamaño original" alt="Foto ajustada">
           </div>
           <p id="infoResultado" class="info-peso"></p>
           <button type="button" id="btnDescargar" class="btn-primario">
-            <i class="fa-solid fa-download"></i> Descargar foto 200 × 230
+            <i class="fa-solid fa-download"></i> Descargar imagen
           </button>
         </div>
       </section>
@@ -203,7 +203,7 @@
       unidad: 'KB',
       formato: 'image/jpeg',
       autoProcesar: true,
-      btnText: '<i class="fa-solid fa-wand-magic-sparkles"></i> Ajustar a 200 × 230'
+      btnText: '<i class="fa-solid fa-wand-magic-sparkles"></i> Ajustar imagen'
     };
   </script>
   <script src="../js/app.js"></script>

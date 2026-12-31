@@ -144,10 +144,15 @@ async function cargarArchivo(archivo, nombrePersonalizado = null) {
 
   pesoOriginal.textContent = `Peso original: ${formatearPeso(archivo.size)} (${archivo.type || 'formato desconocido'})`;
 
-  const imgCargada = await cargarImagen(url);
-  if (miProceso !== procesoId) return;
+  try {
+    const imgCargada = await cargarImagen(url);
+    if (miProceso !== procesoId) return;
 
-  imagenOriginal = imgCargada;
+    imagenOriginal = imgCargada;
+  } catch (err) {
+    alert('No se pudo leer la imagen seleccionada.');
+    return;
+  }
 
   const tipoOrig = (archivo.type || '').toLowerCase().replace('image/jpg', 'image/jpeg');
   const formatoSoportado = ['image/jpeg', 'image/png', 'image/webp'].includes(tipoOrig)
@@ -173,6 +178,9 @@ async function cargarArchivo(archivo, nombrePersonalizado = null) {
     aplicarConfiguracion(presetPendiente);
     presetPendiente = null;
   }
+
+  // Permitir volver a seleccionar el mismo archivo desde el input
+  if (inputImagen) inputImagen.value = '';
 }
 
 function autocompletarConOriginal() {
@@ -204,7 +212,7 @@ function autocompletarConOriginal() {
 }
 
 function aplicarConfiguracion(cfg) {
-  if (cfg.peso) {
+  if (cfg.peso !== undefined && cfg.peso !== null) {
     const pesoInput = document.getElementById('pesoMaximo');
     const unidadSelect = document.getElementById('unidadPeso');
     if (pesoInput) pesoInput.value = cfg.peso;
@@ -245,8 +253,9 @@ zonaCarga.addEventListener('dragleave', () => zonaCarga.classList.remove('arrast
   }
 });
 
+/* Botones rápidos: aplican valores y reprocesan de inmediato si ya hay imagen */
 document.querySelectorAll('.btn-rapido').forEach((btn) => {
-  btn.addEventListener('click', () => {
+  btn.addEventListener('click', async () => {
     restauradoAOriginal = false;
     if (btn.dataset.peso) {
       document.getElementById('pesoMaximo').value = btn.dataset.peso;
@@ -256,17 +265,23 @@ document.querySelectorAll('.btn-rapido').forEach((btn) => {
       const [w, h] = btn.dataset.dim.split('x');
       document.getElementById('ancho').value = w;
       document.getElementById('alto').value = h;
+      if (btn.dataset.modo) {
+        document.getElementById('modoAjuste').value = btn.dataset.modo;
+      }
     }
-    if (btn.dataset.modo) {
-      const modoEl = document.getElementById('modoAjuste');
-      if (modoEl) modoEl.value = btn.dataset.modo;
+    if (btn.dataset.formato) {
+      document.getElementById('formatoSalida').value = btn.dataset.formato;
+    }
+
+    if (imagenOriginal && archivoActual) {
+      await procesarImagen();
     }
   });
 });
 
 document.querySelectorAll('.btn-atajo').forEach((btn) => {
   if (btn.tagName.toLowerCase() === 'a') return;
-  btn.addEventListener('click', () => {
+  btn.addEventListener('click', async () => {
     restauradoAOriginal = false;
     const cfg = {};
     if (btn.dataset.peso) {
@@ -279,6 +294,7 @@ document.querySelectorAll('.btn-atajo').forEach((btn) => {
     if (imagenOriginal && archivoActual) {
       aplicarConfiguracion(cfg);
       panelControles.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      await procesarImagen();
     } else {
       presetPendiente = cfg;
       inputImagen.click();
@@ -392,14 +408,18 @@ function obtenerDimensiones(blob) {
   });
 }
 
+function parseDimension(valor) {
+  const n = parseInt(valor, 10);
+  if (!Number.isFinite(n) || n < 10) return null;
+  return n;
+}
+
 /* ================= PROCESAMIENTO ================= */
 async function procesarImagen() {
   if (!imagenOriginal || !archivoActual) return;
 
   const miProceso = ++procesoId;
 
-  // Si el usuario acababa de pulsar "Recuperar tamaño y peso original"
-  // y vuelve a pulsar el botón principal de la herramienta, reaplicamos su preset.
   if (restauradoAOriginal && window.PRESET_FOTOEXACTA) {
     aplicarConfiguracion(window.PRESET_FOTOEXACTA);
     restauradoAOriginal = false;
@@ -412,13 +432,13 @@ async function procesarImagen() {
     const formato = document.getElementById('formatoSalida').value;
     const pesoValor = parseFloat(document.getElementById('pesoMaximo').value);
     const unidadPeso = document.getElementById('unidadPeso').value;
-    const pesoMaxBytes = pesoValor > 0
+    const pesoMaxBytes = (Number.isFinite(pesoValor) && pesoValor > 0)
       ? pesoValor * (unidadPeso === 'MB' ? 1024 * 1024 : 1024)
       : null;
 
     const modo = document.getElementById('modoAjuste').value;
-    const wInput = parseInt(document.getElementById('ancho').value, 10);
-    const hInput = parseInt(document.getElementById('alto').value, 10);
+    const wInput = parseDimension(document.getElementById('ancho').value);
+    const hInput = parseDimension(document.getElementById('alto').value);
 
     let baseW = imagenOriginal.width;
     let baseH = imagenOriginal.height;
@@ -428,10 +448,10 @@ async function procesarImagen() {
         const escala = Math.min(wInput / imagenOriginal.width, hInput / imagenOriginal.height);
         baseW = Math.max(10, Math.round(imagenOriginal.width * escala));
         baseH = Math.max(10, Math.round(imagenOriginal.height * escala));
-      } else if (wInput && !hInput) {
+      } else if (wInput) {
         baseW = wInput;
         baseH = Math.max(10, Math.round((imagenOriginal.height / imagenOriginal.width) * wInput));
-      } else if (!wInput && hInput) {
+      } else if (hInput) {
         baseH = hInput;
         baseW = Math.max(10, Math.round((imagenOriginal.width / imagenOriginal.height) * hInput));
       }
@@ -439,19 +459,25 @@ async function procesarImagen() {
       if (wInput && hInput) {
         baseW = wInput;
         baseH = hInput;
-      } else if (wInput && !hInput) {
+      } else if (wInput) {
         baseW = wInput;
-        baseH = Math.round((imagenOriginal.height / imagenOriginal.width) * wInput);
-      } else if (!wInput && hInput) {
+        baseH = Math.max(10, Math.round((imagenOriginal.height / imagenOriginal.width) * wInput));
+      } else if (hInput) {
         baseH = hInput;
-        baseW = Math.round((imagenOriginal.width / imagenOriginal.height) * hInput);
+        baseW = Math.max(10, Math.round((imagenOriginal.width / imagenOriginal.height) * hInput));
       }
     }
 
-    // Protección anti-congelamiento en navegadores móviles
+    // Protección anti-congelamiento (lado máximo y área total de canvas)
     const MAX_DIM = 4096;
+    const MAX_AREA = 16000000;
     if (baseW > MAX_DIM || baseH > MAX_DIM) {
       const factor = MAX_DIM / Math.max(baseW, baseH);
+      baseW = Math.max(10, Math.round(baseW * factor));
+      baseH = Math.max(10, Math.round(baseH * factor));
+    }
+    if (baseW * baseH > MAX_AREA) {
+      const factor = Math.sqrt(MAX_AREA / (baseW * baseH));
       baseW = Math.max(10, Math.round(baseW * factor));
       baseH = Math.max(10, Math.round(baseH * factor));
     }
@@ -522,7 +548,7 @@ async function procesarImagen() {
             const ratio = Math.sqrt(pesoMaxBytes / testMin.size);
             escala = escala * Math.min(0.9, Math.max(0.5, ratio * 0.95));
             if (Math.round(baseW * escala) < 20 || Math.round(baseH * escala) < 20) {
-              const canvasFinal = dibujarEnCanvas(imagenOriginal, Math.round(baseW * escala), Math.round(baseH * escala), modo, formato);
+              const canvasFinal = dibujarEnCanvas(imagenOriginal, Math.max(10, Math.round(baseW * escala)), Math.max(10, Math.round(baseH * escala)), modo, formato);
               blob = await canvasABlob(canvasFinal, formato, 0.5);
               break;
             }
@@ -562,8 +588,11 @@ async function procesarImagen() {
     const dimensiones = await obtenerDimensiones(blobResultado);
     if (miProceso !== procesoId) return;
 
-    infoResultado.textContent =
-      `Peso final: ${formatearPeso(blobResultado.size)} · ${dimensiones.w} × ${dimensiones.h} px · ${formato.split('/')[1].toUpperCase()}`;
+    let texto = `Peso final: ${formatearPeso(blobResultado.size)} · ${dimensiones.w} × ${dimensiones.h} px · ${formato.split('/')[1].toUpperCase()}`;
+    if (pesoMaxBytes && blobResultado.size > pesoMaxBytes) {
+      texto += ' (mínimo alcanzado)';
+    }
+    infoResultado.textContent = texto;
   } catch (err) {
     if (miProceso === procesoId) {
       alert('Ocurrió un error al procesar la imagen: ' + err.message);
