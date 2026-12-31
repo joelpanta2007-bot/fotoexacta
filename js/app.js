@@ -156,7 +156,13 @@ async function cargarArchivo(archivo, nombrePersonalizado = null) {
 
   autocompletarConOriginal();
 
-  if (presetPendiente) {
+  // Si la página tiene un preset configurado (ej. reducir a 50 KB), aplicarlo y procesar
+  if (window.PRESET_FOTOEXACTA) {
+    aplicarConfiguracion(window.PRESET_FOTOEXACTA);
+    if (window.PRESET_FOTOEXACTA.autoProcesar) {
+      await procesarImagen();
+    }
+  } else if (presetPendiente) {
     aplicarConfiguracion(presetPendiente);
     presetPendiente = null;
   }
@@ -169,32 +175,44 @@ function autocompletarConOriginal() {
   const pesoInput = document.getElementById('pesoMaximo');
   const unidadSelect = document.getElementById('unidadPeso');
 
-  if (pesoKB >= 1024) {
-    pesoInput.value = (pesoKB / 1024).toFixed(2);
-    unidadSelect.value = 'MB';
-  } else {
-    pesoInput.value = pesoKB.toFixed(1);
-    unidadSelect.value = 'KB';
+  if (pesoInput && unidadSelect) {
+    if (pesoKB >= 1024) {
+      pesoInput.value = (pesoKB / 1024).toFixed(2);
+      unidadSelect.value = 'MB';
+    } else {
+      pesoInput.value = pesoKB.toFixed(1);
+      unidadSelect.value = 'KB';
+    }
   }
 
-  document.getElementById('ancho').value = metaOriginal.width;
-  document.getElementById('alto').value = metaOriginal.height;
-  document.getElementById('modoAjuste').value = 'proporcional';
-  document.getElementById('formatoSalida').value = metaOriginal.formatoSoportado;
+  const anchoEl = document.getElementById('ancho');
+  const altoEl = document.getElementById('alto');
+  const modoEl = document.getElementById('modoAjuste');
+  const formatoEl = document.getElementById('formatoSalida');
+
+  if (anchoEl) anchoEl.value = metaOriginal.width;
+  if (altoEl) altoEl.value = metaOriginal.height;
+  if (modoEl) modoEl.value = 'proporcional';
+  if (formatoEl) formatoEl.value = metaOriginal.formatoSoportado;
 }
 
 function aplicarConfiguracion(cfg) {
   if (cfg.peso) {
-    document.getElementById('pesoMaximo').value = cfg.peso;
-    document.getElementById('unidadPeso').value = cfg.unidad || 'KB';
+    const pesoInput = document.getElementById('pesoMaximo');
+    const unidadSelect = document.getElementById('unidadPeso');
+    if (pesoInput) pesoInput.value = cfg.peso;
+    if (unidadSelect) unidadSelect.value = cfg.unidad || 'KB';
   }
   if (cfg.dim) {
     const [w, h] = cfg.dim.split('x');
-    document.getElementById('ancho').value = w;
-    document.getElementById('alto').value = h;
+    const anchoEl = document.getElementById('ancho');
+    const altoEl = document.getElementById('alto');
+    if (anchoEl) anchoEl.value = w;
+    if (altoEl) altoEl.value = h;
   }
   if (cfg.formato) {
-    document.getElementById('formatoSalida').value = cfg.formato;
+    const formatoEl = document.getElementById('formatoSalida');
+    if (formatoEl) formatoEl.value = cfg.formato;
   }
 }
 
@@ -224,6 +242,7 @@ document.querySelectorAll('.btn-rapido').forEach((btn) => {
 
 /* Accesos rápidos visibles arriba */
 document.querySelectorAll('.btn-atajo').forEach((btn) => {
+  if (btn.tagName.toLowerCase() === 'a') return; // Si es un enlace a otra página, dejar que navegue normal
   btn.addEventListener('click', () => {
     const cfg = {};
     if (btn.dataset.peso) {
@@ -496,7 +515,9 @@ async function procesarImagen() {
     alert('Ocurrió un error al procesar la imagen: ' + err.message);
   } finally {
     btnProcesar.disabled = false;
-    btnProcesar.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Procesar imagen';
+    btnProcesar.innerHTML = (window.PRESET_FOTOEXACTA && window.PRESET_FOTOEXACTA.btnText)
+      ? window.PRESET_FOTOEXACTA.btnText
+      : '<i class="fa-solid fa-wand-magic-sparkles"></i> Procesar imagen';
   }
 }
 
@@ -515,3 +536,8 @@ btnDescargar.addEventListener('click', () => {
   a.click();
   document.body.removeChild(a);
 });
+
+// Ajustar el texto inicial del botón si hay preset
+if (window.PRESET_FOTOEXACTA && window.PRESET_FOTOEXACTA.btnText && btnProcesar) {
+  btnProcesar.innerHTML = window.PRESET_FOTOEXACTA.btnText;
+}

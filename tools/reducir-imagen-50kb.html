@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reducir imagen a 50 KB online (gratis y sin registro) — FotoExacta</title>
+  <meta name="description" content="Reduce el peso de tu imagen a menos de 50 KB online, manteniendo la proporción sin recortarla. Gratis, sin registro y sin subir tus archivos a ningún servidor.">
+  <meta property="og:title" content="Reducir imagen a 50 KB online — FotoExacta">
+  <meta property="og:description" content="Comprime tu foto a 50 KB directamente en tu navegador, sin registros.">
+  <meta property="og:type" content="website">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="../css/styles.css">
+</head>
+<body>
+  <div class="app-wrapper">
+    <header class="cabecera">
+      <div class="cabecera-barra">
+        <div class="logo-titulo">
+          <i class="fa-solid fa-bolt icono-logo"></i>
+          <a href="../index.html" style="text-decoration:none;color:inherit;"><h1>FotoExacta</h1></a>
+        </div>
+        <button type="button" id="btnTema" class="btn-tema-header" title="Cambiar tema">
+          <i class="fa-solid fa-sun"></i> <span id="textoTema">Modo claro</span>
+        </button>
+      </div>
+      <p class="subtitulo">Herramienta específica: <strong>Reducir imagen a 50 KB</strong> sin perder proporción ni subir archivos.</p>
+    </header>
+
+    <div class="layout-grid" style="grid-template-columns: 430px minmax(0, 1fr);">
+      <!-- COLUMNA IZQUIERDA: CARGA Y PROCESAMIENTO -->
+      <aside class="col-controles panel-card">
+        <div class="zona-carga" id="zonaCarga">
+          <i class="fa-solid fa-cloud-arrow-up icono-carga"></i>
+          <label for="inputImagen" class="btn-seleccionar">Seleccionar imagen</label>
+          <input type="file" id="inputImagen" accept="image/*" hidden>
+          <span id="nombreArchivo" class="texto-archivo">Ningún archivo seleccionado</span>
+          <span class="texto-ayuda ayuda-escritorio">o arrastra una imagen aquí / pega con Ctrl + V</span>
+          <span class="texto-ayuda ayuda-movil">Toca para elegir una foto de tu dispositivo</span>
+        </div>
+
+        <div id="panelControles" class="oculto">
+          <section class="tarjeta-control">
+            <h3><i class="fa-solid fa-weight-scale"></i> Objetivo: 50 KB (automático)</h3>
+            <p class="ayuda-seccion">Al elegir tu imagen, se reducirá automáticamente a 50 KB o menos manteniendo toda la foto sin recortar.</p>
+
+            <div class="fila-controles">
+              <label class="campo-peso">
+                Peso deseado
+                <div class="grupo-peso">
+                  <input type="number" id="pesoMaximo" min="1" step="any" value="50">
+                  <select id="unidadPeso">
+                    <option value="KB" selected>KB</option>
+                    <option value="MB">MB</option>
+                  </select>
+                </div>
+              </label>
+            </div>
+
+            <div class="botones-rapidos">
+              <button type="button" class="btn-rapido" data-peso="50" data-unidad="KB">50 KB</button>
+              <button type="button" class="btn-rapido" data-peso="20" data-unidad="KB">20 KB</button>
+              <button type="button" class="btn-rapido" data-peso="100" data-unidad="KB">100 KB</button>
+            </div>
+          </section>
+
+          <!-- Opciones avanzadas ocultas para mantener IDs usados por app.js -->
+          <details class="tarjeta-control">
+            <summary style="cursor:pointer;font-weight:600;font-size:0.9rem;color:var(--text);">Opciones avanzadas (tamaño y formato)</summary>
+            <div style="margin-top:0.75rem;">
+              <div class="fila-controles">
+                <label>
+                  Ancho (px)
+                  <input type="number" id="ancho" min="10" max="10000" placeholder="Auto">
+                </label>
+                <label>
+                  Alto (px)
+                  <input type="number" id="alto" min="10" max="10000" placeholder="Auto">
+                </label>
+              </div>
+              <button type="button" id="btnLimpiarDim" class="btn-enlace" style="margin-bottom:0.5rem;">Vaciar medidas (Auto)</button>
+
+              <div class="fila-controles">
+                <label class="ancho-completo">
+                  Ajuste
+                  <select id="modoAjuste">
+                    <option value="proporcional" selected>Mantener proporción (escala dentro del límite)</option>
+                    <option value="cover">Recortar al centro</option>
+                    <option value="pad">Medida exacta con fondo blanco</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="fila-controles">
+                <label class="ancho-completo">
+                  Formato de salida
+                  <select id="formatoSalida">
+                    <option value="image/jpeg" selected>JPG (recomendado)</option>
+                    <option value="image/webp">WebP</option>
+                    <option value="image/png">PNG</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+          </details>
+
+          <div class="acciones-principales">
+            <button type="button" id="btnRestablecer" class="btn-secundario">
+              <i class="fa-solid fa-rotate-left"></i> Recuperar tamaño y peso original
+            </button>
+            <button type="button" id="btnProcesar" class="btn-primario">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Reducir a 50 KB
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- COLUMNA DERECHA: VISTA PREVIA Y RESULTADO -->
+      <section class="col-preview panel-card">
+        <div id="estadoVacio" class="panel-vacio">
+          <i class="fa-regular fa-image icono-vacio"></i>
+          <p>Vista previa</p>
+        </div>
+
+        <div id="vistaPrevia" class="panel-imagen oculto">
+          <h2><i class="fa-regular fa-image"></i> Vista previa (original)</h2>
+          <div class="marco-imagen">
+            <img id="imagenPreview" class="imagen-ampliable" title="Clic para ver en tamaño original" alt="Vista previa de la imagen original">
+          </div>
+          <p id="pesoOriginal" class="info-peso"></p>
+        </div>
+
+        <div id="panelResultado" class="panel-imagen oculto">
+          <h2><i class="fa-solid fa-circle-check"></i> Resultado (≤ 50 KB)</h2>
+          <div class="marco-imagen">
+            <img id="imagenResultado" class="imagen-ampliable" title="Clic para ver en tamaño original" alt="Imagen reducida a 50 KB">
+          </div>
+          <p id="infoResultado" class="info-peso"></p>
+          <button type="button" id="btnDescargar" class="btn-primario">
+            <i class="fa-solid fa-download"></i> Descargar imagen reducida
+          </button>
+        </div>
+      </section>
+    </div>
+
+    <!-- TEXTO SEO ESPECÍFICO PARA 50 KB -->
+    <section class="seccion-guia">
+      <div class="guia-header">
+        <h2><i class="fa-solid fa-compress"></i> Cómo reducir una imagen a 50 KB sin recortarla</h2>
+        <p>Guía rápida para trámites, formularios web y plataformas que exigen un peso máximo de 50 KB.</p>
+      </div>
+
+      <div class="seo-info" style="max-width: 900px; margin: 0 auto;">
+        <p>Muchos portales de empleo, sistemas de inscripción y trámites en línea rechazan fotografías que superen los <strong>50 KB</strong>. Con esta herramienta puedes lograrlo en segundos: el archivo se procesa localmente en tu navegador y nunca se sube a un servidor.</p>
+
+        <h2>Pasos para reducir tu foto a 50 KB</h2>
+        <ol style="padding-left:1.2rem; color:var(--text-muted); display:flex; flex-direction:column; gap:0.4rem; margin-bottom:1rem;">
+          <li>Selecciona, arrastra o pega tu imagen en el recuadro izquierdo.</li>
+          <li>La herramienta ajustará automáticamente la calidad (y la escala si hace falta) para no superar los <strong>50 KB</strong>.</li>
+          <li>Revisa la vista previa del resultado y pulsa <strong>Descargar imagen reducida</strong>.</li>
+        </ol>
+
+        <h2>Preguntas frecuentes sobre el límite de 50 KB</h2>
+        <details>
+          <summary>¿Se recorta mi foto al reducirla a 50 KB?</summary>
+          <p>No. Por defecto se usa el modo proporcional: primero reduce la calidad de compresión JPG/WebP y, solo si es necesario, achica toda la imagen manteniendo su proporción original. Nunca recorta bordes salvo que tú elijas otra opción en “Opciones avanzadas”.</p>
+        </details>
+        <details>
+          <summary>¿Sirve para fotos de carnet o trámites con medidas exactas?</summary>
+          <p>Sí. Si tu trámite exige además medidas exactas (por ejemplo, 200 × 230 px), abre “Opciones avanzadas”, coloca esas medidas y elige “Recortar al centro” o “Medida exacta con fondo blanco”.</p>
+        </details>
+        <details>
+          <summary>¿Es gratis y seguro?</summary>
+          <p>Totalmente gratis y sin registro. Tu imagen no se sube a internet: todo el proceso ocurre en tu dispositivo usando JavaScript y Canvas.</p>
+        </details>
+
+        <p style="margin-top:1.2rem;">
+          <a href="../index.html" class="btn-secundario" style="text-decoration:none; display:inline-flex;">
+            <i class="fa-solid fa-arrow-left"></i> Volver a FotoExacta (todas las herramientas)
+          </a>
+        </p>
+      </div>
+    </section>
+
+    <footer class="pie">
+      <p>© <span id="anio"></span> FotoExacta. Herramienta gratuita y sin registro.</p>
+    </footer>
+  </div>
+
+  <!-- MODAL TAMAÑO ORIGINAL -->
+  <div id="modalImagen" class="modal-imagen oculto" role="dialog" aria-modal="true" aria-label="Vista en tamaño original">
+    <div class="modal-contenido">
+      <div class="modal-barra">
+        <span id="infoModal" class="info-modal"></span>
+        <button type="button" id="btnCerrarModal" class="btn-cerrar-modal">
+          <i class="fa-solid fa-xmark"></i> Cerrar
+        </button>
+      </div>
+      <div class="modal-scroll" id="modalScroll">
+        <img id="imagenModal" alt="Imagen en tamaño original">
+      </div>
+    </div>
+  </div>
+
+  <!-- PRESET AUTOMÁTICO PARA ESTA HERRAMIENTA -->
+  <script>
+    window.PRESET_FOTOEXACTA = {
+      peso: 50,
+      unidad: 'KB',
+      formato: 'image/jpeg',
+      autoProcesar: true,
+      btnText: '<i class="fa-solid fa-wand-magic-sparkles"></i> Reducir a 50 KB'
+    };
+  </script>
+  <script src="../js/app.js"></script>
+</body>
+</html>
