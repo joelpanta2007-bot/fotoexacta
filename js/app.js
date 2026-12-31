@@ -21,7 +21,34 @@ let blobResultado = null;
 const anioEl = document.getElementById('anio');
 if (anioEl) anioEl.textContent = new Date().getFullYear();
 
-async function cargarArchivo(archivo) {
+// Evitar que el navegador abra imágenes en otra pestaña si se sueltan fuera de la zona de carga
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('drop', (e) => {
+  e.preventDefault();
+  if (zonaCarga.contains(e.target)) {
+    const archivo = e.dataTransfer.files[0];
+    if (archivo) cargarArchivo(archivo);
+  }
+});
+
+// Permitir pegar una imagen con Ctrl + V en cualquier parte de la página
+window.addEventListener('paste', (e) => {
+  const items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  for (const item of items) {
+    if (item.type.startsWith('image/')) {
+      const archivo = item.getAsFile();
+      if (archivo) {
+        // Renombrar si viene sin nombre claro
+        const nombre = archivo.name && archivo.name !== 'image.png' ? archivo.name : `imagen_pegada.${archivo.type.split('/')[1] || 'png'}`;
+        cargarArchivo(archivo, nombre);
+      }
+      break;
+    }
+  }
+});
+
+async function cargarArchivo(archivo, nombrePersonalizado = null) {
   if (!archivo) return;
   if (!archivo.type.startsWith('image/')) {
     alert('Por favor selecciona un archivo de imagen válido.');
@@ -29,7 +56,7 @@ async function cargarArchivo(archivo) {
   }
 
   archivoActual = archivo;
-  nombreArchivo.textContent = archivo.name;
+  nombreArchivo.textContent = nombrePersonalizado || archivo.name || 'Imagen pegada';
 
   if (urlResultado) URL.revokeObjectURL(urlResultado);
   panelResultado.classList.add('oculto');
@@ -42,10 +69,25 @@ async function cargarArchivo(archivo) {
   vistaPrevia.classList.remove('oculto');
   panelControles.classList.remove('oculto');
 
-  const kb = (archivo.size / 1024).toFixed(1);
-  pesoOriginal.textContent = `Peso original: ${kb} KB (${archivo.type || 'formato desconocido'})`;
+  const kb = archivo.size / 1024;
+  pesoOriginal.textContent = `Peso original: ${formatearPeso(archivo.size)} (${archivo.type || 'formato desconocido'})`;
 
   imagenOriginal = await cargarImagen(url);
+
+  // Autocompletar peso deseado con el peso actual de la imagen
+  const pesoInput = document.getElementById('pesoMaximo');
+  const unidadSelect = document.getElementById('unidadPeso');
+  if (kb >= 1024) {
+    pesoInput.value = (kb / 1024).toFixed(2);
+    unidadSelect.value = 'MB';
+  } else {
+    pesoInput.value = kb.toFixed(1);
+    unidadSelect.value = 'KB';
+  }
+
+  // Autocompletar ancho y alto con las dimensiones actuales
+  document.getElementById('ancho').value = imagenOriginal.width;
+  document.getElementById('alto').value = imagenOriginal.height;
 }
 
 inputImagen.addEventListener('change', (e) => cargarArchivo(e.target.files[0]));
@@ -56,12 +98,6 @@ zonaCarga.addEventListener('dragover', (e) => {
 });
 
 zonaCarga.addEventListener('dragleave', () => zonaCarga.classList.remove('arrastrando'));
-
-zonaCarga.addEventListener('drop', (e) => {
-  e.preventDefault();
-  zonaCarga.classList.remove('arrastrando');
-  cargarArchivo(e.dataTransfer.files[0]);
-});
 
 // Botones rápidos
 document.querySelectorAll('.btn-rapido').forEach((btn) => {
@@ -177,26 +213,23 @@ async function procesarImagen() {
 
     let baseW = imagenOriginal.width;
     let baseH = imagenOriginal.height;
-    let dimensionesFijadas = false;
 
     if (wInput && hInput) {
       baseW = wInput;
       baseH = hInput;
-      dimensionesFijadas = true;
     } else if (wInput && !hInput) {
       baseW = wInput;
       baseH = Math.round((imagenOriginal.height / imagenOriginal.width) * wInput);
-      dimensionesFijadas = true;
     } else if (!wInput && hInput) {
       baseH = hInput;
       baseW = Math.round((imagenOriginal.width / imagenOriginal.height) * hInput);
-      dimensionesFijadas = true;
     }
 
+    const mismaDimension = baseW === imagenOriginal.width && baseH === imagenOriginal.height;
     const tipoOrig = (archivoActual.type || '').toLowerCase().replace('image/jpg', 'image/jpeg');
     const mismoFormato = tipoOrig === formato;
 
-    if (!dimensionesFijadas && mismoFormato && pesoMaxBytes && archivoActual.size <= pesoMaxBytes) {
+    if (mismaDimension && mismoFormato && pesoMaxBytes && archivoActual.size <= pesoMaxBytes) {
       blobResultado = archivoActual;
       if (urlResultado) URL.revokeObjectURL(urlResultado);
       urlResultado = URL.createObjectURL(archivoActual);
