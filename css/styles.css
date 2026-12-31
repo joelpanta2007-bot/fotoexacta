@@ -60,7 +60,6 @@ body {
   flex-direction: column;
 }
 
-/* CABECERA */
 .cabecera {
   text-align: center;
   margin-bottom: 1.5rem;
@@ -99,7 +98,6 @@ h2 {
   margin-top: 0.25rem;
 }
 
-/* GRID PRINCIPAL ANCHO */
 .layout-grid {
   display: grid;
   grid-template-columns: 440px minmax(0, 1fr) 420px;
@@ -116,7 +114,6 @@ h2 {
   box-shadow: var(--shadow);
 }
 
-/* COLUMNA IZQUIERDA */
 .col-controles {
   display: flex;
   flex-direction: column;
@@ -135,7 +132,7 @@ h2 {
   align-items: center;
   gap: 0.7rem;
   text-align: center;
-  transition: background 0.15s, border-color 0.15s, transform 0.15s;
+  transition: background 0.15s, border-color 0.15s;
   cursor: pointer;
 }
 
@@ -312,7 +309,7 @@ select:focus {
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-  transition: background 0.15s, transform 0.1s;
+  transition: background 0.15s;
 }
 
 .btn-primario:hover {
@@ -346,7 +343,6 @@ select:focus {
   color: var(--accent);
 }
 
-/* COLUMNA CENTRO: VISTA PREVIA */
 .col-preview {
   display: flex;
   flex-direction: column;
@@ -401,8 +397,19 @@ select:focus {
 #imagenResultado {
   max-width: 100%;
   max-height: 360px;
+  width: auto;
+  height: auto;
   object-fit: contain;
   border-radius: 8px;
+}
+
+.imagen-ampliable {
+  cursor: zoom-in;
+  transition: transform 0.15s, opacity 0.15s;
+}
+
+.imagen-ampliable:hover {
+  opacity: 0.92;
 }
 
 .info-peso {
@@ -412,7 +419,6 @@ select:focus {
   font-weight: 500;
 }
 
-/* COLUMNA DERECHA: SEO */
 .col-seo {
   font-size: 0.93rem;
   line-height: 1.55;
@@ -450,7 +456,6 @@ select:focus {
   font-size: 0.87rem;
 }
 
-/* SECCIÓN GUÍA PASO A PASO (ESTILO TECHCYCLE) */
 .seccion-guia {
   margin-top: 2.2rem;
   background: var(--surface);
@@ -520,7 +525,6 @@ select:focus {
   line-height: 1.45;
 }
 
-/* PIE FIJO AL FONDO */
 .pie {
   margin-top: auto;
   padding: 1.2rem 0;
@@ -530,7 +534,6 @@ select:focus {
   border-top: 1px solid var(--border);
 }
 
-/* BOTONES FLOTANTES */
 .floating-actions {
   position: fixed;
   bottom: 1.2rem;
@@ -552,26 +555,102 @@ select:focus {
   align-items: center;
   gap: 0.45rem;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
-  transition: transform 0.12s, opacity 0.15s;
+  transition: transform 0.12s;
 }
 
 .btn-flotante:hover {
   transform: translateY(-2px);
 }
 
-.btn-flotante-guia {
-  background: #2563eb;
-}
-
 .btn-flotante-tema {
   background: #10b981;
+}
+
+/* MODAL TAMAÑO ORIGINAL */
+.modal-imagen {
+  position: fixed;
+  inset: 0;
+  background: rgba(2, 6, 23, 0.85);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  padding: 1rem;
+}
+
+.modal-contenido {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  width: 96vw;
+  height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+}
+
+.modal-barra {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  background: var(--card-inner);
+}
+
+.info-modal {
+  font-size: 0.86rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.btn-cerrar-modal {
+  background: #ef4444;
+  color: #fff;
+  border: none;
+  padding: 0.45rem 0.9rem;
+  border-radius: 8px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.btn-cerrar-modal:hover {
+  background: #dc2626;
+}
+
+.modal-scroll {
+  flex: 1;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: repeating-conic-gradient(#1f2937 0% 25%, #111827 0% 50%) 50% / 20px 20px;
+}
+
+html[data-theme="light"] .modal-scroll {
+  background: repeating-conic-gradient(#e2e8f0 0% 25%, #f8fafc 0% 50%) 50% / 20px 20px;
+}
+
+#imagenModal {
+  max-width: none;
+  max-height: none;
+  width: auto;
+  height: auto;
+  display: block;
+  margin: auto;
 }
 
 .oculto {
   display: none !important;
 }
 
-/* RESPONSIVE */
 @media (max-width: 1280px) {
   .layout-grid {
     grid-template-columns: 380px minmax(0, 1fr);

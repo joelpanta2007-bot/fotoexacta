@@ -13,9 +13,11 @@ const btnProcesar = document.getElementById('btnProcesar');
 const btnDescargar = document.getElementById('btnDescargar');
 const btnLimpiarDim = document.getElementById('btnLimpiarDim');
 const btnRestablecer = document.getElementById('btnRestablecer');
-const btnGuiaFlotante = document.getElementById('btnGuiaFlotante');
 const btnTema = document.getElementById('btnTema');
-const textoTema = document.getElementById('textoTema');
+const modalImagen = document.getElementById('modalImagen');
+const imagenModal = document.getElementById('imagenModal');
+const infoModal = document.getElementById('infoModal');
+const btnCerrarModal = document.getElementById('btnCerrarModal');
 
 let archivoActual = null;
 let imagenOriginal = null;
@@ -30,7 +32,7 @@ if (anioEl) anioEl.textContent = new Date().getFullYear();
 function aplicarTema(tema) {
   document.documentElement.setAttribute('data-theme', tema);
   localStorage.setItem('fotoexacta_tema', tema);
-  if (btnTema && textoTema) {
+  if (btnTema) {
     if (tema === 'dark') {
       btnTema.innerHTML = '<i class="fa-solid fa-sun"></i> <span id="textoTema">Modo claro</span>';
     } else {
@@ -49,11 +51,50 @@ if (btnTema) {
   });
 }
 
-if (btnGuiaFlotante) {
-  btnGuiaFlotante.addEventListener('click', () => {
-    document.getElementById('guia').scrollIntoView({ behavior: 'smooth' });
+/* ================= MODAL TAMAÑO ORIGINAL ================= */
+function abrirModal(imgElement) {
+  if (!imgElement || !imgElement.src) return;
+  imagenModal.src = imgElement.src;
+
+  const actualizarInfo = () => {
+    infoModal.textContent = `Tamaño real: ${imagenModal.naturalWidth} × ${imagenModal.naturalHeight} px`;
+  };
+
+  if (imagenModal.complete && imagenModal.naturalWidth) {
+    actualizarInfo();
+  } else {
+    imagenModal.onload = actualizarInfo;
+  }
+
+  modalImagen.classList.remove('oculto');
+  document.body.style.overflow = 'hidden';
+}
+
+function cerrarModal() {
+  modalImagen.classList.add('oculto');
+  document.body.style.overflow = '';
+  imagenModal.src = '';
+}
+
+if (imagenPreview) {
+  imagenPreview.addEventListener('click', () => abrirModal(imagenPreview));
+}
+if (imagenResultado) {
+  imagenResultado.addEventListener('click', () => abrirModal(imagenResultado));
+}
+if (btnCerrarModal) {
+  btnCerrarModal.addEventListener('click', cerrarModal);
+}
+if (modalImagen) {
+  modalImagen.addEventListener('click', (e) => {
+    if (e.target === modalImagen) cerrarModal();
   });
 }
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && modalImagen && !modalImagen.classList.contains('oculto')) {
+    cerrarModal();
+  }
+});
 
 /* ================= CARGA DE IMAGEN ================= */
 window.addEventListener('dragover', (e) => e.preventDefault());
@@ -138,7 +179,7 @@ function autocompletarConOriginal() {
 
   document.getElementById('ancho').value = metaOriginal.width;
   document.getElementById('alto').value = metaOriginal.height;
-  document.getElementById('modoAjuste').value = 'contain';
+  document.getElementById('modoAjuste').value = 'proporcional';
   document.getElementById('formatoSalida').value = metaOriginal.formatoSoportado;
 }
 
@@ -151,7 +192,6 @@ zonaCarga.addEventListener('dragover', (e) => {
 
 zonaCarga.addEventListener('dragleave', () => zonaCarga.classList.remove('arrastrando'));
 
-/* Botones rápidos */
 document.querySelectorAll('.btn-rapido').forEach((btn) => {
   btn.addEventListener('click', () => {
     if (btn.dataset.peso) {
@@ -173,7 +213,6 @@ if (btnLimpiarDim) {
   });
 }
 
-/* Recuperar tamaño y peso original de la imagen */
 if (btnRestablecer) {
   btnRestablecer.addEventListener('click', () => {
     if (!archivoActual || !metaOriginal) return;
@@ -212,15 +251,14 @@ function dibujarEnCanvas(img, anchoDestino, altoDestino, modo, formato) {
   canvas.height = altoDestino;
   const ctx = canvas.getContext('2d');
 
-  if (formato === 'image/jpeg') {
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, anchoDestino, altoDestino);
-  }
-
   const ratioOrig = img.width / img.height;
   const ratioDest = anchoDestino / altoDestino;
 
   if (modo === 'cover') {
+    if (formato === 'image/jpeg') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, anchoDestino, altoDestino);
+    }
     let sx, sy, sw, sh;
     if (ratioOrig > ratioDest) {
       sh = img.height;
@@ -234,13 +272,22 @@ function dibujarEnCanvas(img, anchoDestino, altoDestino, modo, formato) {
       sy = (img.height - sh) / 2;
     }
     ctx.drawImage(img, sx, sy, sw, sh, 0, 0, anchoDestino, altoDestino);
-  } else {
+  } else if (modo === 'pad') {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, anchoDestino, altoDestino);
     const escala = Math.min(anchoDestino / img.width, altoDestino / img.height);
     const dw = Math.round(img.width * escala);
     const dh = Math.round(img.height * escala);
     const dx = Math.round((anchoDestino - dw) / 2);
     const dy = Math.round((altoDestino - dh) / 2);
     ctx.drawImage(img, dx, dy, dw, dh);
+  } else {
+    // proporcional: el lienzo ya tiene la proporción exacta de la imagen
+    if (formato === 'image/jpeg') {
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, anchoDestino, altoDestino);
+    }
+    ctx.drawImage(img, 0, 0, anchoDestino, altoDestino);
   }
 
   return canvas;
@@ -286,15 +333,31 @@ async function procesarImagen() {
     let baseW = imagenOriginal.width;
     let baseH = imagenOriginal.height;
 
-    if (wInput && hInput) {
-      baseW = wInput;
-      baseH = hInput;
-    } else if (wInput && !hInput) {
-      baseW = wInput;
-      baseH = Math.round((imagenOriginal.height / imagenOriginal.width) * wInput);
-    } else if (!wInput && hInput) {
-      baseH = hInput;
-      baseW = Math.round((imagenOriginal.width / imagenOriginal.height) * hInput);
+    if (modo === 'proporcional') {
+      // El ancho/alto actúan como caja máxima, manteniendo la proporción real sin franjas vacías
+      if (wInput && hInput) {
+        const escala = Math.min(wInput / imagenOriginal.width, hInput / imagenOriginal.height);
+        baseW = Math.max(10, Math.round(imagenOriginal.width * escala));
+        baseH = Math.max(10, Math.round(imagenOriginal.height * escala));
+      } else if (wInput && !hInput) {
+        baseW = wInput;
+        baseH = Math.max(10, Math.round((imagenOriginal.height / imagenOriginal.width) * wInput));
+      } else if (!wInput && hInput) {
+        baseH = hInput;
+        baseW = Math.max(10, Math.round((imagenOriginal.width / imagenOriginal.height) * hInput));
+      }
+    } else {
+      // cover o pad: medidas exactas
+      if (wInput && hInput) {
+        baseW = wInput;
+        baseH = hInput;
+      } else if (wInput && !hInput) {
+        baseW = wInput;
+        baseH = Math.round((imagenOriginal.height / imagenOriginal.width) * wInput);
+      } else if (!wInput && hInput) {
+        baseH = hInput;
+        baseW = Math.round((imagenOriginal.width / imagenOriginal.height) * hInput);
+      }
     }
 
     const mismaDimension = baseW === imagenOriginal.width && baseH === imagenOriginal.height;
