@@ -25,7 +25,6 @@ let urlResultado = null;
 let blobResultado = null;
 let metaOriginal = null;
 let presetPendiente = null;
-let restauradoAOriginal = false;
 let procesoId = 0;
 
 const anioEl = document.getElementById('anio');
@@ -93,6 +92,111 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
+/* ================= INDICADOR DE TAMAÑO DE SALIDA ================= */
+function obtenerOCrearHintSalida() {
+  let hint = document.getElementById('hintSalida');
+  if (hint) return hint;
+
+  const modoEl = document.getElementById('modoAjuste');
+  if (!modoEl) return null;
+
+  hint = document.createElement('p');
+  hint.id = 'hintSalida';
+  hint.className = 'ayuda-seccion';
+  hint.style.marginTop = '0.35rem';
+  hint.style.fontWeight = '600';
+  hint.style.color = 'var(--primary)';
+
+  const contenedor = modoEl.closest('.tarjeta-control') || modoEl.parentElement;
+  if (contenedor) contenedor.appendChild(hint);
+  return hint;
+}
+
+function parseDimension(valor) {
+  const n = parseInt(valor, 10);
+  if (!Number.isFinite(n) || n < 10) return null;
+  return n;
+}
+
+function calcularDimensionesSalida(imgW, imgH, wInput, hInput, modo) {
+  let baseW = imgW;
+  let baseH = imgH;
+
+  if (modo === 'proporcional') {
+    if (wInput && hInput) {
+      const escala = Math.min(wInput / imgW, hInput / imgH);
+      baseW = Math.max(10, Math.round(imgW * escala));
+      baseH = Math.max(10, Math.round(imgH * escala));
+    } else if (wInput) {
+      baseW = wInput;
+      baseH = Math.max(10, Math.round((imgH / imgW) * wInput));
+    } else if (hInput) {
+      baseH = hInput;
+      baseW = Math.max(10, Math.round((imgW / imgH) * hInput));
+    }
+  } else {
+    if (wInput && hInput) {
+      baseW = wInput;
+      baseH = hInput;
+    } else if (wInput) {
+      baseW = wInput;
+      baseH = Math.max(10, Math.round((imgH / imgW) * wInput));
+    } else if (hInput) {
+      baseH = hInput;
+      baseW = Math.max(10, Math.round((imgW / imgH) * hInput));
+    }
+  }
+
+  // Mismos topes que procesarImagen para que el indicador sea exacto
+  const MAX_DIM = 4096;
+  const MAX_AREA = 16000000;
+  if (baseW > MAX_DIM || baseH > MAX_DIM) {
+    const factor = MAX_DIM / Math.max(baseW, baseH);
+    baseW = Math.max(10, Math.round(baseW * factor));
+    baseH = Math.max(10, Math.round(baseH * factor));
+  }
+  if (baseW * baseH > MAX_AREA) {
+    const factor = Math.sqrt(MAX_AREA / (baseW * baseH));
+    baseW = Math.max(10, Math.round(baseW * factor));
+    baseH = Math.max(10, Math.round(baseH * factor));
+  }
+
+  return { w: baseW, h: baseH };
+}
+
+function actualizarHintSalida() {
+  const hint = obtenerOCrearHintSalida();
+  if (!hint) return;
+
+  if (!imagenOriginal) {
+    hint.textContent = '';
+    return;
+  }
+
+  const modo = document.getElementById('modoAjuste')?.value || 'proporcional';
+  const wInput = parseDimension(document.getElementById('ancho')?.value);
+  const hInput = parseDimension(document.getElementById('alto')?.value);
+
+  const { w, h } = calcularDimensionesSalida(
+    imagenOriginal.width,
+    imagenOriginal.height,
+    wInput,
+    hInput,
+    modo
+  );
+
+  let etiqueta = '';
+  if (modo === 'proporcional') {
+    etiqueta = (wInput || hInput)
+      ? `Salida estimada: ${w} × ${h} px (proporcional, sin recortar)`
+      : `Salida estimada: ${w} × ${h} px (original)`;
+  } else {
+    etiqueta = `Salida estimada: ${w} × ${h} px (medida exacta)`;
+  }
+
+  hint.textContent = etiqueta;
+}
+
 /* ================= CARGA ================= */
 window.addEventListener('dragover', (e) => e.preventDefault());
 window.addEventListener('drop', (e) => {
@@ -126,7 +230,6 @@ async function cargarArchivo(archivo, nombrePersonalizado = null) {
   }
 
   const miProceso = ++procesoId;
-  restauradoAOriginal = false;
 
   archivoActual = archivo;
   nombreArchivo.textContent = nombrePersonalizado || archivo.name || 'Imagen cargada';
@@ -144,15 +247,16 @@ async function cargarArchivo(archivo, nombrePersonalizado = null) {
 
   pesoOriginal.textContent = `Peso original: ${formatearPeso(archivo.size)} (${archivo.type || 'formato desconocido'})`;
 
+  let imgCargada;
   try {
-    const imgCargada = await cargarImagen(url);
-    if (miProceso !== procesoId) return;
-
-    imagenOriginal = imgCargada;
-  } catch (err) {
+    imgCargada = await cargarImagen(url);
+  } catch {
     alert('No se pudo leer la imagen seleccionada.');
     return;
   }
+
+  if (miProceso !== procesoId) return;
+  imagenOriginal = imgCargada;
 
   const tipoOrig = (archivo.type || '').toLowerCase().replace('image/jpg', 'image/jpeg');
   const formatoSoportado = ['image/jpeg', 'image/png', 'image/webp'].includes(tipoOrig)
@@ -168,18 +272,24 @@ async function cargarArchivo(archivo, nombrePersonalizado = null) {
   };
 
   autocompletarConOriginal();
+  actualizarHintSalida();
 
   if (window.PRESET_FOTOEXACTA) {
     aplicarConfiguracion(window.PRESET_FOTOEXACTA);
+    actualizarHintSalida();
     if (window.PRESET_FOTOEXACTA.autoProcesar) {
       await procesarImagen();
     }
   } else if (presetPendiente) {
-    aplicarConfiguracion(presetPendiente);
+    const cfg = presetPendiente;
     presetPendiente = null;
+    aplicarConfiguracion(cfg);
+    actualizarHintSalida();
+    if (cfg.autoProcesar) {
+      await procesarImagen();
+    }
   }
 
-  // Permitir volver a seleccionar el mismo archivo desde el input
   if (inputImagen) inputImagen.value = '';
 }
 
@@ -202,13 +312,13 @@ function autocompletarConOriginal() {
 
   const anchoEl = document.getElementById('ancho');
   const altoEl = document.getElementById('alto');
-  const modoEl = document.getElementById('modoAjuste');
   const formatoEl = document.getElementById('formatoSalida');
 
   if (anchoEl) anchoEl.value = metaOriginal.width;
   if (altoEl) altoEl.value = metaOriginal.height;
-  if (modoEl) modoEl.value = 'proporcional';
   if (formatoEl) formatoEl.value = metaOriginal.formatoSoportado;
+
+  // NO se toca modoAjuste aquí para evitar cambios silenciosos de modo.
 }
 
 function aplicarConfiguracion(cfg) {
@@ -244,34 +354,41 @@ zonaCarga.addEventListener('dragover', (e) => {
 
 zonaCarga.addEventListener('dragleave', () => zonaCarga.classList.remove('arrastrando'));
 
-/* Si el usuario edita manualmente cualquier campo, desactivamos el preset automático */
+/* Actualizar indicador en vivo al editar cualquier control */
 ['pesoMaximo', 'unidadPeso', 'ancho', 'alto', 'modoAjuste', 'formatoSalida'].forEach((id) => {
   const el = document.getElementById(id);
   if (el) {
-    el.addEventListener('input', () => { restauradoAOriginal = false; });
-    el.addEventListener('change', () => { restauradoAOriginal = false; });
+    el.addEventListener('input', actualizarHintSalida);
+    el.addEventListener('change', actualizarHintSalida);
   }
 });
 
-/* Botones rápidos: aplican valores y reprocesan de inmediato si ya hay imagen */
+/* Botones rápidos */
 document.querySelectorAll('.btn-rapido').forEach((btn) => {
   btn.addEventListener('click', async () => {
-    restauradoAOriginal = false;
     if (btn.dataset.peso) {
-      document.getElementById('pesoMaximo').value = btn.dataset.peso;
-      document.getElementById('unidadPeso').value = btn.dataset.unidad || 'KB';
+      const pesoInput = document.getElementById('pesoMaximo');
+      const unidadSelect = document.getElementById('unidadPeso');
+      if (pesoInput) pesoInput.value = btn.dataset.peso;
+      if (unidadSelect) unidadSelect.value = btn.dataset.unidad || 'KB';
     }
+
     if (btn.dataset.dim) {
       const [w, h] = btn.dataset.dim.split('x');
-      document.getElementById('ancho').value = w;
-      document.getElementById('alto').value = h;
-      if (btn.dataset.modo) {
-        document.getElementById('modoAjuste').value = btn.dataset.modo;
-      }
+      const anchoEl = document.getElementById('ancho');
+      const altoEl = document.getElementById('alto');
+      const modoEl = document.getElementById('modoAjuste');
+      if (anchoEl) anchoEl.value = w;
+      if (altoEl) altoEl.value = h;
+      if (modoEl) modoEl.value = btn.dataset.modo || 'cover';
     }
+
     if (btn.dataset.formato) {
-      document.getElementById('formatoSalida').value = btn.dataset.formato;
+      const formatoEl = document.getElementById('formatoSalida');
+      if (formatoEl) formatoEl.value = btn.dataset.formato;
     }
+
+    actualizarHintSalida();
 
     if (imagenOriginal && archivoActual) {
       await procesarImagen();
@@ -279,20 +396,24 @@ document.querySelectorAll('.btn-rapido').forEach((btn) => {
   });
 });
 
+/* Accesos rápidos del inicio */
 document.querySelectorAll('.btn-atajo').forEach((btn) => {
   if (btn.tagName.toLowerCase() === 'a') return;
   btn.addEventListener('click', async () => {
-    restauradoAOriginal = false;
-    const cfg = {};
+    const cfg = { autoProcesar: true };
     if (btn.dataset.peso) {
       cfg.peso = btn.dataset.peso;
       cfg.unidad = btn.dataset.unidad || 'KB';
     }
-    if (btn.dataset.dim) cfg.dim = btn.dataset.dim;
+    if (btn.dataset.dim) {
+      cfg.dim = btn.dataset.dim;
+      cfg.modo = btn.dataset.modo || 'cover';
+    }
     if (btn.dataset.formato) cfg.formato = btn.dataset.formato;
 
     if (imagenOriginal && archivoActual) {
       aplicarConfiguracion(cfg);
+      actualizarHintSalida();
       panelControles.scrollIntoView({ behavior: 'smooth', block: 'start' });
       await procesarImagen();
     } else {
@@ -304,18 +425,19 @@ document.querySelectorAll('.btn-atajo').forEach((btn) => {
 
 if (btnLimpiarDim) {
   btnLimpiarDim.addEventListener('click', () => {
-    restauradoAOriginal = false;
     document.getElementById('ancho').value = '';
     document.getElementById('alto').value = '';
+    actualizarHintSalida();
   });
 }
 
+/* Recuperar original: NO cambia el modo de ajuste */
 if (btnRestablecer) {
   btnRestablecer.addEventListener('click', () => {
     if (!archivoActual || !metaOriginal) return;
 
     autocompletarConOriginal();
-    restauradoAOriginal = true;
+    actualizarHintSalida();
 
     blobResultado = archivoActual;
     if (urlResultado) URL.revokeObjectURL(urlResultado);
@@ -408,22 +530,11 @@ function obtenerDimensiones(blob) {
   });
 }
 
-function parseDimension(valor) {
-  const n = parseInt(valor, 10);
-  if (!Number.isFinite(n) || n < 10) return null;
-  return n;
-}
-
 /* ================= PROCESAMIENTO ================= */
 async function procesarImagen() {
   if (!imagenOriginal || !archivoActual) return;
 
   const miProceso = ++procesoId;
-
-  if (restauradoAOriginal && window.PRESET_FOTOEXACTA) {
-    aplicarConfiguracion(window.PRESET_FOTOEXACTA);
-    restauradoAOriginal = false;
-  }
 
   btnProcesar.disabled = true;
   btnProcesar.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Procesando...';
@@ -440,47 +551,13 @@ async function procesarImagen() {
     const wInput = parseDimension(document.getElementById('ancho').value);
     const hInput = parseDimension(document.getElementById('alto').value);
 
-    let baseW = imagenOriginal.width;
-    let baseH = imagenOriginal.height;
-
-    if (modo === 'proporcional') {
-      if (wInput && hInput) {
-        const escala = Math.min(wInput / imagenOriginal.width, hInput / imagenOriginal.height);
-        baseW = Math.max(10, Math.round(imagenOriginal.width * escala));
-        baseH = Math.max(10, Math.round(imagenOriginal.height * escala));
-      } else if (wInput) {
-        baseW = wInput;
-        baseH = Math.max(10, Math.round((imagenOriginal.height / imagenOriginal.width) * wInput));
-      } else if (hInput) {
-        baseH = hInput;
-        baseW = Math.max(10, Math.round((imagenOriginal.width / imagenOriginal.height) * hInput));
-      }
-    } else {
-      if (wInput && hInput) {
-        baseW = wInput;
-        baseH = hInput;
-      } else if (wInput) {
-        baseW = wInput;
-        baseH = Math.max(10, Math.round((imagenOriginal.height / imagenOriginal.width) * wInput));
-      } else if (hInput) {
-        baseH = hInput;
-        baseW = Math.max(10, Math.round((imagenOriginal.width / imagenOriginal.height) * hInput));
-      }
-    }
-
-    // Protección anti-congelamiento (lado máximo y área total de canvas)
-    const MAX_DIM = 4096;
-    const MAX_AREA = 16000000;
-    if (baseW > MAX_DIM || baseH > MAX_DIM) {
-      const factor = MAX_DIM / Math.max(baseW, baseH);
-      baseW = Math.max(10, Math.round(baseW * factor));
-      baseH = Math.max(10, Math.round(baseH * factor));
-    }
-    if (baseW * baseH > MAX_AREA) {
-      const factor = Math.sqrt(MAX_AREA / (baseW * baseH));
-      baseW = Math.max(10, Math.round(baseW * factor));
-      baseH = Math.max(10, Math.round(baseH * factor));
-    }
+    const { w: baseW, h: baseH } = calcularDimensionesSalida(
+      imagenOriginal.width,
+      imagenOriginal.height,
+      wInput,
+      hInput,
+      modo
+    );
 
     const mismaDimension = baseW === imagenOriginal.width && baseH === imagenOriginal.height;
     const tipoOrig = (archivoActual.type || '').toLowerCase().replace('image/jpg', 'image/jpeg');
@@ -536,24 +613,31 @@ async function procesarImagen() {
             }
           }
 
-          const canvasMin = dibujarEnCanvas(imagenOriginal, cw, ch, modo, formato);
-          const testMin = await canvasABlob(canvasMin, formato, 0.05);
-          if (!mejorBlob && testMin.size <= pesoMaxBytes) {
-            mejorBlob = testMin;
+          if (!mejorBlob) {
+            const canvasMin = dibujarEnCanvas(imagenOriginal, cw, ch, modo, formato);
+            const testMin = await canvasABlob(canvasMin, formato, 0.05);
+            if (testMin.size <= pesoMaxBytes) {
+              mejorBlob = testMin;
+            } else {
+              // Ni con calidad mínima cabe: bajar escala proporcionalmente
+              const ratio = Math.sqrt(pesoMaxBytes / testMin.size);
+              escala = escala * Math.min(0.9, Math.max(0.5, ratio * 0.95));
+              if (Math.round(baseW * escala) < 20 || Math.round(baseH * escala) < 20) {
+                const canvasFinal = dibujarEnCanvas(
+                  imagenOriginal,
+                  Math.max(10, Math.round(baseW * escala)),
+                  Math.max(10, Math.round(baseH * escala)),
+                  modo,
+                  formato
+                );
+                blob = await canvasABlob(canvasFinal, formato, 0.5);
+                break;
+              }
+              continue;
+            }
           }
 
           blob = mejorBlob;
-
-          if (!blob) {
-            const ratio = Math.sqrt(pesoMaxBytes / testMin.size);
-            escala = escala * Math.min(0.9, Math.max(0.5, ratio * 0.95));
-            if (Math.round(baseW * escala) < 20 || Math.round(baseH * escala) < 20) {
-              const canvasFinal = dibujarEnCanvas(imagenOriginal, Math.max(10, Math.round(baseW * escala)), Math.max(10, Math.round(baseH * escala)), modo, formato);
-              blob = await canvasABlob(canvasFinal, formato, 0.5);
-              break;
-            }
-            continue;
-          }
         }
 
         if (blob && blob.size <= pesoMaxBytes) break;
@@ -566,7 +650,13 @@ async function procesarImagen() {
         }
 
         if (Math.round(baseW * escala) < 20 || Math.round(baseH * escala) < 20) {
-          const canvasFinal = dibujarEnCanvas(imagenOriginal, Math.max(10, Math.round(baseW * escala)), Math.max(10, Math.round(baseH * escala)), modo, formato);
+          const canvasFinal = dibujarEnCanvas(
+            imagenOriginal,
+            Math.max(10, Math.round(baseW * escala)),
+            Math.max(10, Math.round(baseH * escala)),
+            modo,
+            formato
+          );
           blob = await canvasABlob(canvasFinal, formato, 0.5);
           break;
         }
@@ -630,3 +720,6 @@ btnDescargar.addEventListener('click', () => {
 if (window.PRESET_FOTOEXACTA && window.PRESET_FOTOEXACTA.btnText && btnProcesar) {
   btnProcesar.innerHTML = window.PRESET_FOTOEXACTA.btnText;
 }
+
+// Inicializar indicador si ya hay valores
+actualizarHintSalida();
