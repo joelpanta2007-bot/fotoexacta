@@ -12,16 +12,50 @@ const estadoVacio = document.getElementById('estadoVacio');
 const btnProcesar = document.getElementById('btnProcesar');
 const btnDescargar = document.getElementById('btnDescargar');
 const btnLimpiarDim = document.getElementById('btnLimpiarDim');
+const btnRestablecer = document.getElementById('btnRestablecer');
+const btnGuiaFlotante = document.getElementById('btnGuiaFlotante');
+const btnTema = document.getElementById('btnTema');
+const textoTema = document.getElementById('textoTema');
 
 let archivoActual = null;
 let imagenOriginal = null;
 let urlResultado = null;
 let blobResultado = null;
+let metaOriginal = null;
 
 const anioEl = document.getElementById('anio');
 if (anioEl) anioEl.textContent = new Date().getFullYear();
 
-// Evitar que el navegador abra imágenes en otra pestaña si se sueltan fuera de la zona de carga
+/* ================= TEMA CLARO / OSCURO ================= */
+function aplicarTema(tema) {
+  document.documentElement.setAttribute('data-theme', tema);
+  localStorage.setItem('fotoexacta_tema', tema);
+  if (btnTema && textoTema) {
+    if (tema === 'dark') {
+      btnTema.innerHTML = '<i class="fa-solid fa-sun"></i> <span id="textoTema">Modo claro</span>';
+    } else {
+      btnTema.innerHTML = '<i class="fa-solid fa-moon"></i> <span id="textoTema">Modo oscuro</span>';
+    }
+  }
+}
+
+const temaGuardado = localStorage.getItem('fotoexacta_tema') || 'dark';
+aplicarTema(temaGuardado);
+
+if (btnTema) {
+  btnTema.addEventListener('click', () => {
+    const actual = document.documentElement.getAttribute('data-theme');
+    aplicarTema(actual === 'dark' ? 'light' : 'dark');
+  });
+}
+
+if (btnGuiaFlotante) {
+  btnGuiaFlotante.addEventListener('click', () => {
+    document.getElementById('guia').scrollIntoView({ behavior: 'smooth' });
+  });
+}
+
+/* ================= CARGA DE IMAGEN ================= */
 window.addEventListener('dragover', (e) => e.preventDefault());
 window.addEventListener('drop', (e) => {
   e.preventDefault();
@@ -31,7 +65,6 @@ window.addEventListener('drop', (e) => {
   }
 });
 
-// Permitir pegar una imagen con Ctrl + V en cualquier parte de la página
 window.addEventListener('paste', (e) => {
   const items = e.clipboardData && e.clipboardData.items;
   if (!items) return;
@@ -39,9 +72,8 @@ window.addEventListener('paste', (e) => {
     if (item.type.startsWith('image/')) {
       const archivo = item.getAsFile();
       if (archivo) {
-        // Renombrar si viene sin nombre claro
-        const nombre = archivo.name && archivo.name !== 'image.png' ? archivo.name : `imagen_pegada.${archivo.type.split('/')[1] || 'png'}`;
-        cargarArchivo(archivo, nombre);
+        const ext = archivo.type.split('/')[1] || 'png';
+        cargarArchivo(archivo, `imagen_pegada.${ext}`);
       }
       break;
     }
@@ -56,7 +88,7 @@ async function cargarArchivo(archivo, nombrePersonalizado = null) {
   }
 
   archivoActual = archivo;
-  nombreArchivo.textContent = nombrePersonalizado || archivo.name || 'Imagen pegada';
+  nombreArchivo.textContent = nombrePersonalizado || archivo.name || 'Imagen cargada';
 
   if (urlResultado) URL.revokeObjectURL(urlResultado);
   panelResultado.classList.add('oculto');
@@ -69,25 +101,45 @@ async function cargarArchivo(archivo, nombrePersonalizado = null) {
   vistaPrevia.classList.remove('oculto');
   panelControles.classList.remove('oculto');
 
-  const kb = archivo.size / 1024;
   pesoOriginal.textContent = `Peso original: ${formatearPeso(archivo.size)} (${archivo.type || 'formato desconocido'})`;
 
   imagenOriginal = await cargarImagen(url);
 
-  // Autocompletar peso deseado con el peso actual de la imagen
+  const tipoOrig = (archivo.type || '').toLowerCase().replace('image/jpg', 'image/jpeg');
+  const formatoSoportado = ['image/jpeg', 'image/png', 'image/webp'].includes(tipoOrig)
+    ? tipoOrig
+    : 'image/jpeg';
+
+  metaOriginal = {
+    size: archivo.size,
+    width: imagenOriginal.width,
+    height: imagenOriginal.height,
+    type: tipoOrig,
+    formatoSoportado
+  };
+
+  autocompletarConOriginal();
+}
+
+function autocompletarConOriginal() {
+  if (!metaOriginal) return;
+
+  const pesoKB = metaOriginal.size / 1024;
   const pesoInput = document.getElementById('pesoMaximo');
   const unidadSelect = document.getElementById('unidadPeso');
-  if (kb >= 1024) {
-    pesoInput.value = (kb / 1024).toFixed(2);
+
+  if (pesoKB >= 1024) {
+    pesoInput.value = (pesoKB / 1024).toFixed(2);
     unidadSelect.value = 'MB';
   } else {
-    pesoInput.value = kb.toFixed(1);
+    pesoInput.value = pesoKB.toFixed(1);
     unidadSelect.value = 'KB';
   }
 
-  // Autocompletar ancho y alto con las dimensiones actuales
-  document.getElementById('ancho').value = imagenOriginal.width;
-  document.getElementById('alto').value = imagenOriginal.height;
+  document.getElementById('ancho').value = metaOriginal.width;
+  document.getElementById('alto').value = metaOriginal.height;
+  document.getElementById('modoAjuste').value = 'contain';
+  document.getElementById('formatoSalida').value = metaOriginal.formatoSoportado;
 }
 
 inputImagen.addEventListener('change', (e) => cargarArchivo(e.target.files[0]));
@@ -99,7 +151,7 @@ zonaCarga.addEventListener('dragover', (e) => {
 
 zonaCarga.addEventListener('dragleave', () => zonaCarga.classList.remove('arrastrando'));
 
-// Botones rápidos
+/* Botones rápidos */
 document.querySelectorAll('.btn-rapido').forEach((btn) => {
   btn.addEventListener('click', () => {
     if (btn.dataset.peso) {
@@ -121,6 +173,25 @@ if (btnLimpiarDim) {
   });
 }
 
+/* Recuperar tamaño y peso original de la imagen */
+if (btnRestablecer) {
+  btnRestablecer.addEventListener('click', () => {
+    if (!archivoActual || !metaOriginal) return;
+
+    autocompletarConOriginal();
+
+    blobResultado = archivoActual;
+    if (urlResultado) URL.revokeObjectURL(urlResultado);
+    urlResultado = URL.createObjectURL(archivoActual);
+
+    imagenResultado.src = urlResultado;
+    panelResultado.classList.remove('oculto');
+    infoResultado.textContent =
+      `Original restaurado: ${formatearPeso(metaOriginal.size)} · ${metaOriginal.width} × ${metaOriginal.height} px · ${(metaOriginal.type || 'image/jpeg').split('/')[1].toUpperCase()}`;
+  });
+}
+
+/* ================= UTILIDADES ================= */
 function cargarImagen(src) {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -193,11 +264,12 @@ function obtenerDimensiones(blob) {
   });
 }
 
+/* ================= PROCESAMIENTO ================= */
 async function procesarImagen() {
   if (!imagenOriginal || !archivoActual) return;
 
   btnProcesar.disabled = true;
-  btnProcesar.textContent = 'Procesando...';
+  btnProcesar.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Procesando...';
 
   try {
     const formato = document.getElementById('formatoSalida').value;
@@ -327,7 +399,7 @@ async function procesarImagen() {
     alert('Ocurrió un error al procesar la imagen: ' + err.message);
   } finally {
     btnProcesar.disabled = false;
-    btnProcesar.textContent = 'Procesar imagen';
+    btnProcesar.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> Procesar imagen';
   }
 }
 

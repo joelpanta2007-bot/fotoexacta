@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="es" data-theme="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,29 +8,44 @@
   <meta property="og:title" content="FotoExacta — Prepara tus imágenes para trámites">
   <meta property="og:description" content="Herramienta gratuita para cambiar peso, redimensionar y convertir imágenes directamente en tu navegador.">
   <meta property="og:type" content="website">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
+
+  <!-- Font Awesome 6 -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <div class="app-wrapper">
+    <!-- CABECERA -->
     <header class="cabecera">
-      <h1>FotoExacta</h1>
+      <div class="logo-titulo">
+        <i class="fa-solid fa-bolt icono-logo"></i>
+        <h1>FotoExacta</h1>
+      </div>
       <p class="subtitulo">Prepara tus imágenes en segundos. Sin registros y sin subir tus archivos.</p>
     </header>
 
+    <!-- CONTENIDO PRINCIPAL EN 3 COLUMNAS -->
     <div class="layout-grid">
       <!-- COLUMNA IZQUIERDA: CARGA Y CONTROLES -->
-      <aside class="col-controles">
+      <aside class="col-controles panel-card">
         <div class="zona-carga" id="zonaCarga">
+          <i class="fa-solid fa-cloud-arrow-up icono-carga"></i>
           <label for="inputImagen" class="btn-seleccionar">Seleccionar imagen</label>
           <input type="file" id="inputImagen" accept="image/*" hidden>
           <span id="nombreArchivo" class="texto-archivo">Ningún archivo seleccionado</span>
-          <span class="texto-ayuda">o arrastra una imagen aquí</span>
+          <span class="texto-ayuda">o arrastra una imagen aquí / pega con Ctrl + V</span>
         </div>
 
         <div id="panelControles" class="oculto">
           <!-- SECCIÓN 1: PESO -->
           <section class="tarjeta-control">
-            <h3>1. Cambiar peso (KB / MB)</h3>
+            <h3><i class="fa-solid fa-weight-scale"></i> 1. Cambiar peso (KB / MB)</h3>
             <p class="ayuda-seccion">Achica toda la imagen manteniendo su proporción, sin recortarla. Déjalo vacío si solo quieres cambiar tamaño o formato.</p>
 
             <div class="fila-controles">
@@ -57,8 +72,8 @@
           <!-- SECCIÓN 2: DIMENSIONES -->
           <section class="tarjeta-control">
             <div class="titulo-con-accion">
-              <h3>2. Cambiar tamaño (opcional)</h3>
-              <button type="button" id="btnLimpiarDim" class="btn-enlace">Auto</button>
+              <h3><i class="fa-solid fa-crop-simple"></i> 2. Cambiar tamaño</h3>
+              <button type="button" id="btnLimpiarDim" class="btn-enlace" title="Vaciar medidas">Auto</button>
             </div>
             <p class="ayuda-seccion">Deja en blanco para conservar las dimensiones originales.</p>
 
@@ -93,7 +108,7 @@
 
           <!-- SECCIÓN 3: FORMATO -->
           <section class="tarjeta-control">
-            <h3>3. Formato de salida</h3>
+            <h3><i class="fa-solid fa-file-image"></i> 3. Formato de salida</h3>
             <div class="fila-controles">
               <label class="ancho-completo">
                 Formato
@@ -106,14 +121,26 @@
             </div>
           </section>
 
-          <button id="btnProcesar" class="btn-primario">Procesar imagen</button>
+          <div class="acciones-principales">
+            <button type="button" id="btnRestablecer" class="btn-secundario">
+              <i class="fa-solid fa-rotate-left"></i> Recuperar tamaño y peso original
+            </button>
+            <button type="button" id="btnProcesar" class="btn-primario">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Procesar imagen
+            </button>
+          </div>
         </div>
       </aside>
 
       <!-- COLUMNA CENTRO: VISTA PREVIA Y RESULTADO -->
-      <section class="col-preview">
+      <section class="col-preview panel-card">
+        <div id="estadoVacio" class="panel-vacio">
+          <i class="fa-regular fa-image icono-vacio"></i>
+          <p>Vista previa</p>
+        </div>
+
         <div id="vistaPrevia" class="panel-imagen oculto">
-          <h2>Vista previa (original)</h2>
+          <h2><i class="fa-regular fa-image"></i> Vista previa (original)</h2>
           <div class="marco-imagen">
             <img id="imagenPreview" alt="Vista previa de la imagen original">
           </div>
@@ -121,26 +148,24 @@
         </div>
 
         <div id="panelResultado" class="panel-imagen oculto">
-          <h2>Resultado</h2>
+          <h2><i class="fa-solid fa-circle-check"></i> Resultado</h2>
           <div class="marco-imagen">
             <img id="imagenResultado" alt="Imagen procesada">
           </div>
           <p id="infoResultado" class="info-peso"></p>
-          <button id="btnDescargar" class="btn-primario">Descargar imagen</button>
-        </div>
-
-        <div id="estadoVacio" class="panel-vacio">
-          <p>Vista previa</p>
+          <button type="button" id="btnDescargar" class="btn-primario">
+            <i class="fa-solid fa-download"></i> Descargar imagen
+          </button>
         </div>
       </section>
 
       <!-- COLUMNA DERECHA: SEO Y FAQ -->
-      <aside class="col-seo">
+      <aside class="col-seo panel-card">
         <section class="seo-info">
-          <h2>¿Para qué sirve FotoExacta?</h2>
+          <h2><i class="fa-solid fa-circle-info"></i> ¿Para qué sirve FotoExacta?</h2>
           <p>Muchas plataformas de trámites, portales de empleo y formularios web exigen requisitos estrictos para las fotografías: un peso máximo en KB o MB, dimensiones exactas en píxeles o un formato específico como JPG. FotoExacta procesa la imagen directamente en tu navegador, por lo que tus archivos nunca se suben a un servidor.</p>
 
-          <h2>Preguntas frecuentes</h2>
+          <h2><i class="fa-solid fa-circle-question"></i> Preguntas frecuentes</h2>
           <details>
             <summary>¿Mis imágenes se suben a internet?</summary>
             <p>No. Todo el procesamiento (redimensionado y compresión) ocurre localmente en tu dispositivo usando JavaScript y Canvas. Tu foto no sale de tu computadora o celular.</p>
@@ -161,9 +186,62 @@
       </aside>
     </div>
 
+    <!-- GUÍA PASO A PASO (ESTILO TECHCYCLE) -->
+    <section id="guia" class="seccion-guia">
+      <div class="guia-header">
+        <h2><i class="fa-solid fa-book-open"></i> ¿Cómo funciona FotoExacta?</h2>
+        <p>Una herramienta directa que procesa tus imágenes en tu propio navegador, sin subir nada a servidores.</p>
+      </div>
+
+      <div class="pasos-grid">
+        <article class="paso-card">
+          <div class="paso-icono azul"><i class="fa-solid fa-cloud-arrow-up"></i></div>
+          <div>
+            <h3>1. Carga, arrastra o pega tu imagen</h3>
+            <p>Haz clic en <strong>Seleccionar imagen</strong>, arrástrala al recuadro izquierdo o pégala con <strong>Ctrl + V</strong>. FotoExacta detectará automáticamente su peso y dimensiones actuales.</p>
+          </div>
+        </article>
+
+        <article class="paso-card">
+          <div class="paso-icono verde"><i class="fa-solid fa-compress"></i></div>
+          <div>
+            <h3>2. Define el peso deseado (KB o MB)</h3>
+            <p>Escribe el peso que necesitas o usa los botones rápidos (<strong>50 KB</strong>, <strong>100 KB</strong>, <strong>200 KB</strong>, <strong>1 MB</strong>). Si tu imagen ya cumple el requisito, no la infla.</p>
+          </div>
+        </article>
+
+        <article class="paso-card">
+          <div class="paso-icono morado"><i class="fa-solid fa-crop-simple"></i></div>
+          <div>
+            <h3>3. Ajusta tamaño y formato si hace falta</h3>
+            <p>Cambia ancho y alto (por ejemplo, <strong>200 × 230 px</strong> para trámites) o convierte entre <strong>JPG, WebP y PNG</strong>. Por defecto mantiene la imagen completa sin recortar.</p>
+          </div>
+        </article>
+
+        <article class="paso-card">
+          <div class="paso-icono amarillo"><i class="fa-solid fa-download"></i></div>
+          <div>
+            <h3>4. Procesa y descarga</h3>
+            <p>Pulsa <strong>Procesar imagen</strong>, revisa la vista previa del resultado con su peso final y haz clic en <strong>Descargar imagen</strong>. Si te equivocas, usa <strong>Recuperar tamaño y peso original</strong>.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- PIE DE PÁGINA FIJO AL FONDO -->
     <footer class="pie">
       <p>© <span id="anio"></span> FotoExacta. Herramienta gratuita y sin registro.</p>
     </footer>
+  </div>
+
+  <!-- BOTONES FLOTANTES (GUÍA Y CAMBIAR TEMA) -->
+  <div class="floating-actions">
+    <button type="button" id="btnGuiaFlotante" class="btn-flotante btn-flotante-guia">
+      <i class="fa-solid fa-book"></i> Guía
+    </button>
+    <button type="button" id="btnTema" class="btn-flotante btn-flotante-tema">
+      <i class="fa-solid fa-moon"></i> <span id="textoTema">Modo claro</span>
+    </button>
   </div>
 
   <script src="js/app.js"></script>
