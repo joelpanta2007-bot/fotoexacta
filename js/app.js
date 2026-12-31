@@ -24,11 +24,12 @@ let imagenOriginal = null;
 let urlResultado = null;
 let blobResultado = null;
 let metaOriginal = null;
+let presetPendiente = null;
 
 const anioEl = document.getElementById('anio');
 if (anioEl) anioEl.textContent = new Date().getFullYear();
 
-/* ================= TEMA CLARO / OSCURO ================= */
+/* ================= TEMA ================= */
 function aplicarTema(tema) {
   document.documentElement.setAttribute('data-theme', tema);
   localStorage.setItem('fotoexacta_tema', tema);
@@ -51,7 +52,7 @@ if (btnTema) {
   });
 }
 
-/* ================= MODAL TAMAÑO ORIGINAL ================= */
+/* ================= MODAL ================= */
 function abrirModal(imgElement) {
   if (!imgElement || !imgElement.src) return;
   imagenModal.src = imgElement.src;
@@ -76,15 +77,9 @@ function cerrarModal() {
   imagenModal.src = '';
 }
 
-if (imagenPreview) {
-  imagenPreview.addEventListener('click', () => abrirModal(imagenPreview));
-}
-if (imagenResultado) {
-  imagenResultado.addEventListener('click', () => abrirModal(imagenResultado));
-}
-if (btnCerrarModal) {
-  btnCerrarModal.addEventListener('click', cerrarModal);
-}
+if (imagenPreview) imagenPreview.addEventListener('click', () => abrirModal(imagenPreview));
+if (imagenResultado) imagenResultado.addEventListener('click', () => abrirModal(imagenResultado));
+if (btnCerrarModal) btnCerrarModal.addEventListener('click', cerrarModal);
 if (modalImagen) {
   modalImagen.addEventListener('click', (e) => {
     if (e.target === modalImagen) cerrarModal();
@@ -96,7 +91,7 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-/* ================= CARGA DE IMAGEN ================= */
+/* ================= CARGA ================= */
 window.addEventListener('dragover', (e) => e.preventDefault());
 window.addEventListener('drop', (e) => {
   e.preventDefault();
@@ -160,6 +155,11 @@ async function cargarArchivo(archivo, nombrePersonalizado = null) {
   };
 
   autocompletarConOriginal();
+
+  if (presetPendiente) {
+    aplicarConfiguracion(presetPendiente);
+    presetPendiente = null;
+  }
 }
 
 function autocompletarConOriginal() {
@@ -183,6 +183,21 @@ function autocompletarConOriginal() {
   document.getElementById('formatoSalida').value = metaOriginal.formatoSoportado;
 }
 
+function aplicarConfiguracion(cfg) {
+  if (cfg.peso) {
+    document.getElementById('pesoMaximo').value = cfg.peso;
+    document.getElementById('unidadPeso').value = cfg.unidad || 'KB';
+  }
+  if (cfg.dim) {
+    const [w, h] = cfg.dim.split('x');
+    document.getElementById('ancho').value = w;
+    document.getElementById('alto').value = h;
+  }
+  if (cfg.formato) {
+    document.getElementById('formatoSalida').value = cfg.formato;
+  }
+}
+
 inputImagen.addEventListener('change', (e) => cargarArchivo(e.target.files[0]));
 
 zonaCarga.addEventListener('dragover', (e) => {
@@ -192,6 +207,7 @@ zonaCarga.addEventListener('dragover', (e) => {
 
 zonaCarga.addEventListener('dragleave', () => zonaCarga.classList.remove('arrastrando'));
 
+/* Botones rápidos internos */
 document.querySelectorAll('.btn-rapido').forEach((btn) => {
   btn.addEventListener('click', () => {
     if (btn.dataset.peso) {
@@ -202,6 +218,27 @@ document.querySelectorAll('.btn-rapido').forEach((btn) => {
       const [w, h] = btn.dataset.dim.split('x');
       document.getElementById('ancho').value = w;
       document.getElementById('alto').value = h;
+    }
+  });
+});
+
+/* Accesos rápidos visibles arriba */
+document.querySelectorAll('.btn-atajo').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const cfg = {};
+    if (btn.dataset.peso) {
+      cfg.peso = btn.dataset.peso;
+      cfg.unidad = btn.dataset.unidad || 'KB';
+    }
+    if (btn.dataset.dim) cfg.dim = btn.dataset.dim;
+    if (btn.dataset.formato) cfg.formato = btn.dataset.formato;
+
+    if (imagenOriginal && archivoActual) {
+      aplicarConfiguracion(cfg);
+      panelControles.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    } else {
+      presetPendiente = cfg;
+      inputImagen.click();
     }
   });
 });
@@ -282,7 +319,6 @@ function dibujarEnCanvas(img, anchoDestino, altoDestino, modo, formato) {
     const dy = Math.round((altoDestino - dh) / 2);
     ctx.drawImage(img, dx, dy, dw, dh);
   } else {
-    // proporcional: el lienzo ya tiene la proporción exacta de la imagen
     if (formato === 'image/jpeg') {
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, anchoDestino, altoDestino);
@@ -334,7 +370,6 @@ async function procesarImagen() {
     let baseH = imagenOriginal.height;
 
     if (modo === 'proporcional') {
-      // El ancho/alto actúan como caja máxima, manteniendo la proporción real sin franjas vacías
       if (wInput && hInput) {
         const escala = Math.min(wInput / imagenOriginal.width, hInput / imagenOriginal.height);
         baseW = Math.max(10, Math.round(imagenOriginal.width * escala));
@@ -347,7 +382,6 @@ async function procesarImagen() {
         baseW = Math.max(10, Math.round((imagenOriginal.width / imagenOriginal.height) * hInput));
       }
     } else {
-      // cover o pad: medidas exactas
       if (wInput && hInput) {
         baseW = wInput;
         baseH = hInput;

@@ -12,19 +12,40 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap" rel="stylesheet">
-
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <div class="app-wrapper">
     <header class="cabecera">
-      <div class="logo-titulo">
-        <i class="fa-solid fa-bolt icono-logo"></i>
-        <h1>FotoExacta</h1>
+      <div class="cabecera-barra">
+        <div class="logo-titulo">
+          <i class="fa-solid fa-bolt icono-logo"></i>
+          <h1>FotoExacta</h1>
+        </div>
+        <button type="button" id="btnTema" class="btn-tema-header" title="Cambiar tema">
+          <i class="fa-solid fa-sun"></i> <span id="textoTema">Modo claro</span>
+        </button>
       </div>
       <p class="subtitulo">Prepara tus imágenes en segundos. Sin registros y sin subir tus archivos.</p>
     </header>
+
+    <!-- ACCESOS RÁPIDOS VISIBLES -->
+    <section class="atajos-rapidos" aria-label="Herramientas populares">
+      <span class="atajos-titulo">Accesos rápidos:</span>
+      <button type="button" class="btn-atajo" data-peso="50" data-unidad="KB">
+        <i class="fa-solid fa-compress"></i> Reducir a 50 KB
+      </button>
+      <button type="button" class="btn-atajo" data-peso="100" data-unidad="KB">
+        <i class="fa-solid fa-compress"></i> Reducir a 100 KB
+      </button>
+      <button type="button" class="btn-atajo" data-dim="200x230">
+        <i class="fa-solid fa-id-card"></i> Foto 200 × 230
+      </button>
+      <button type="button" class="btn-atajo" data-formato="image/jpeg">
+        <i class="fa-solid fa-file-image"></i> Convertir a JPG
+      </button>
+    </section>
 
     <div class="layout-grid">
       <!-- COLUMNA IZQUIERDA -->
@@ -34,7 +55,8 @@
           <label for="inputImagen" class="btn-seleccionar">Seleccionar imagen</label>
           <input type="file" id="inputImagen" accept="image/*" hidden>
           <span id="nombreArchivo" class="texto-archivo">Ningún archivo seleccionado</span>
-          <span class="texto-ayuda">o arrastra una imagen aquí / pega con Ctrl + V</span>
+          <span class="texto-ayuda ayuda-escritorio">o arrastra una imagen aquí / pega con Ctrl + V</span>
+          <span class="texto-ayuda ayuda-movil">Toca para elegir una foto de tu dispositivo</span>
         </div>
 
         <div id="panelControles" class="oculto">
@@ -224,13 +246,6 @@
     <footer class="pie">
       <p>© <span id="anio"></span> FotoExacta. Herramienta gratuita y sin registro.</p>
     </footer>
-  </div>
-
-  <!-- BOTÓN FLOTANTE DE TEMA -->
-  <div class="floating-actions">
-    <button type="button" id="btnTema" class="btn-flotante btn-flotante-tema">
-      <i class="fa-solid fa-moon"></i> <span id="textoTema">Modo claro</span>
-    </button>
   </div>
 
   <!-- MODAL PARA VER IMAGEN EN TAMAÑO ORIGINAL -->
